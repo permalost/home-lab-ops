@@ -14,6 +14,12 @@ spec:
   retryInterval: 1m
   timeout: 5m
   prune: true
+  # The two StorageClasses were created with reserved csi.storage.k8s.io
+  # parameters that block NFS provisioning (see #348, merged but unapplyable:
+  # StorageClass parameters are immutable). force makes Flux delete-and-
+  # recreate them instead of failing the dry-run. Neither class has a bound
+  # PV, so recreation is lossless.
+  force: true
   wait: true
   # StorageClass parameters are immutable, so an update to the restic SCs fails
   # apply outright. force makes the controller delete-and-recreate any resource
