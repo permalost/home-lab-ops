@@ -15,6 +15,11 @@ spec:
   timeout: 5m
   prune: true
   wait: true
+  # StorageClass parameters are immutable, so an update to the restic SCs fails
+  # apply outright. force makes the controller delete-and-recreate any resource
+  # whose apply fails; the inventory here is just the two restic StorageClasses
+  # (deleting an SC never touches PVs/PVCs). See PR from 2026-11-28 KubeJobFailed.
+  force: true
   sourceRef:
     kind: GitRepository
     name: flux-system
