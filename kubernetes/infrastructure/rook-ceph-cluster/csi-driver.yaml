@@ -26,6 +26,12 @@
 # nodes, crashlooping the nodeplugin. Re-check when the operator bumps
 # again, when a v3.18.x image ships with an x86-64-v2-compatible base, or
 # when the older nodes are replaced.
+#
+# NOTE: Helm also renders this ConfigMap (the rook-ceph chart owns it), from
+# the csi.* values in ../rook-ceph-operator/release.yaml — that is now the
+# authoritative copy: it survives Helm applies, which previously reset this
+# ConfigMap to empty strings and let the operator re-render with built-in
+# v3.18.1. Keep the two blocks in sync until this duplicate is retired.
 apiVersion: v1
 kind: ConfigMap
 metadata:
