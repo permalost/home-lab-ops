@@ -12,9 +12,6 @@ parameters:
   server: ${fastnasNfsIp}
   share: /mnt/temp-storage/backups/orion/tier1-critical
   subDir: restic/$${pvc.metadata.namespace}/$${pvc.metadata.name}
-  csi.storage.k8s.io/pvc/name: $${pvc.metadata.name}
-  csi.storage.k8s.io/pvc/namespace: $${pvc.metadata.namespace}
-  csi.storage.k8s.io/pv/name: $${pv.metadata.name}
   mountPermissions: "0777"
   onDelete: retain
 reclaimPolicy: Retain
