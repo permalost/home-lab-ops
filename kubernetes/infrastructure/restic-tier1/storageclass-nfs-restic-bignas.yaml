@@ -22,9 +22,6 @@ parameters:
   # `$${pvc.metadata.namespace}` reaches the driver as the literal
   # `${pvc.metadata.namespace}` template (dotted refs are not Flux vars).
   subDir: restic/$${pvc.metadata.namespace}/$${pvc.metadata.name}
-  csi.storage.k8s.io/pvc/name: $${pvc.metadata.name}
-  csi.storage.k8s.io/pvc/namespace: $${pvc.metadata.namespace}
-  csi.storage.k8s.io/pv/name: $${pv.metadata.name}
   # The controller mkdirs the subdirectory as root (the export has no
   # squash, by decision — nas.md "Backup landing zone"), while the restic
   # containers run as 65534. The export only accepts the five orion node
