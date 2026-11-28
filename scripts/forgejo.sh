@@ -125,11 +125,12 @@ merge_style_all() {
   for repo in ${1:-$(admin GET "/orgs/$ORG/repos?limit=100" | jq -r '.[].name')}; do merge_style "$repo"; done
 }
 
-# tier/auto: agent-review and agent-review-2 must both approve; tier/human: only the admin approves and merges.
+# tier/auto: agent-review's approval merges (Reviewer 2 / agent-review-2 was
+# terminated 2026-11-28; agent-playbook ADR-0003). tier/human: only the admin approves and merges.
 protect() {
   local repo="$1" tier="$2" body
   case "$tier" in
-    auto)  body='{"approvals_whitelist_username":["agent-review","agent-review-2"],"required_approvals":2,"merge_whitelist_usernames":["agent-dev"]}' ;;
+    auto)  body='{"approvals_whitelist_username":["agent-review"],"required_approvals":1,"merge_whitelist_usernames":["agent-dev"]}' ;;
     # gated: needs agent-review (lgtm) AND the admin (approve). agent-dev, the author, schedules the
     # auto-merge when it opens the PR; Forgejo only runs it once both approvals exist.
     gated) body='{"approvals_whitelist_username":["agent-review","'"$ADMIN"'"],"merge_whitelist_usernames":["agent-dev"],"required_approvals":2}' ;;
