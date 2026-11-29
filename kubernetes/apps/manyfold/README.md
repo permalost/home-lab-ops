@@ -72,9 +72,13 @@ health endpoint, which the app also excludes from its HTTPS redirect.
 
 ## First run
 
-1. Wait for Flux to reconcile: the `manyfold-db` CNPG Cluster boots before
-   the app (see the `dependsOn` in `clusters/orion/manyfold.yaml`), and the
-   pod's startupProbe allows minutes for the first-boot migrations.
+1. Wait for Flux to reconcile. `dependsOn` in
+   `kubernetes/clusters/orion/manyfold.yaml` only orders Kustomizations, so
+   the `manyfold-db` Cluster does not boot ahead of the app pod: the app pod
+   retries until the CNPG operator writes the `manyfold-db-app` Secret (a
+   CreateContainerConfigError loop on first boot is expected). Once the
+   Secret exists the pod starts, and its startupProbe allows minutes for the
+   first-boot migrations.
 2. Open the site, create the administrator account (multiuser mode is on),
    and add the first library against `/libraries` (see above).
 3. Check the PVC is `Bound`: `kubectl get pvc -n manyfold` should show

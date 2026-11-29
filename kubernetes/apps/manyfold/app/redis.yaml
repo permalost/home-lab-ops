@@ -22,7 +22,9 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: redis
-          image: docker.io/library/redis:8.10.3-alpine
+          # Tag and digest: a re-pushed tag cannot change what runs (same pin
+          # as the app image in app/kustomization.yaml).
+          image: docker.io/library/redis:8.10.3-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
           imagePullPolicy: IfNotPresent
           # No persistence on purpose: Manyfold uses Redis for the Sidekiq
           # queues and cache — losing it just re-runs jobs (upstream's
