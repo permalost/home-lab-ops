@@ -16,16 +16,14 @@ spec:
   prune: true
   # The two StorageClasses were created with reserved csi.storage.k8s.io
   # parameters that block NFS provisioning (see #348, merged but unapplyable:
-  # StorageClass parameters are immutable). force makes Flux delete-and-
-  # recreate them instead of failing the dry-run. Neither class has a bound
-  # PV, so recreation is lossless.
+  # StorageClass parameters are immutable, so an update to the restic SCs
+  # fails the apply outright). force makes Flux delete-and-recreate any
+  # resource whose apply fails instead of erroring on the dry-run; the
+  # inventory here is just the two restic StorageClasses, and neither class
+  # has a bound PV, so recreation is lossless (deleting an SC never touches
+  # PVs/PVCs). See the 2026-11-28 KubeJobFailed alerts.
   force: true
   wait: true
-  # StorageClass parameters are immutable, so an update to the restic SCs fails
-  # apply outright. force makes the controller delete-and-recreate any resource
-  # whose apply fails; the inventory here is just the two restic StorageClasses
-  # (deleting an SC never touches PVs/PVCs). See PR from 2026-11-28 KubeJobFailed.
-  force: true
   sourceRef:
     kind: GitRepository
     name: flux-system
