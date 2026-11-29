@@ -215,7 +215,7 @@ alerts resolve. (Verified live 2026-09-17: pre-restart listeners were
 
 Hearth is also a Paperclip agent ("Tracer Bullet", company W.D.O., adapter `http`, no wake triggers).
 After investigating an alert, the `maintenance` skill files one issue there — status `todo`, assigned by
-the alert's `owner` label (`hobbes` to Hobbes, `spiff` to Spiff, no or unknown label to the triage agent
+the alert's `owner` label (`hobbes` to Hobbes, `spiff` to Spiff, `max` to Max, no or unknown label to the triage agent
 `PAPERCLIP_TRIAGE_AGENT_ID`), in the Cluster Alerts project (`PAPERCLIP_ALERTS_PROJECT_ID`) — or comments
 on the open issue the same alert already has, so a chronic
 alert updates one issue instead of spawning a daily one (idempotency key `alert:<alertname>:<UTC date>`

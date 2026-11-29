@@ -60,9 +60,9 @@ Two receivers match every `warning`/`critical` alert independently
 `alerting/unifi-rules.yaml` alerts on the `unifi_*` metrics UnPoller exports
 (`apps/unpoller`): controller polling, disconnected/pending APs and switches, WAN
 state and latency, PoE budget, port errors, channel utilization, and DHCP pool
-utilization. Every rule carries a `severity` and an `owner` label (warning → hobbes,
+utilization. Every rule carries a `severity` and an `owner` label (warning → max,
 critical → spiff). Alertmanager routes on `severity`; hermes-hearth's `maintenance` skill assigns
-the Paperclip issue it files by `owner` — `hobbes`/`spiff` to the named agent, anything else to
+the Paperclip issue it files by `owner` — `hobbes`/`spiff`/`max` to the named agent, anything else to
 the triage agent.
 WAN degraded and port error thresholds were re-measured on 2026-10-28 over 1.75 days of
 healthy data (2026-10-26 22:07Z onward): site internet latency p95 10 ms / max 20 ms,
