@@ -1,0 +1,71 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: paperclip-upgrade-checker
+  annotations:
+    # Weekly check that the running Paperclip version is current: compares the image tag env against
+    # the latest GitHub release and files a WDO issue for Tracer Bullet when a newer one exists
+    # (idempotent — skips if an open issue already names the tag). Follows UPGRADING.md.
+    wdo.norseamerican.com/description: >-
+      Weekly paperclip upgrade check; files a WDO issue for Tracer Bullet when a newer
+      release exists (created 2026-11-29 after the fleet sat 2 releases behind unnoticed).
+spec:
+  # Mondays 07:10 America/Boise — after the morning backup window, off the :00/:30 marks.
+  schedule: "10 7 * * 1"
+  timeZone: America/Boise
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: upgrade-checker
+              image: ghcr.io/paperclipai/paperclip:2026.1023.0
+              imagePullPolicy: IfNotPresent
+              command: ["node", "/scripts/upgrade-checker.mjs"]
+              env:
+                - name: PAPERCLIP_URL
+                  value: http://paperclip:3100
+                - name: PAPERCLIP_COMPANY_ID
+                  value: "9adf9ab3-e240-4ec5-9f9a-8eb53ca1a952"
+                - name: PAPERCLIP_TOKEN_FILE
+                  value: /var/run/secrets/checker/token
+                - name: TRACER_AGENT_ID
+                  value: "a5d3f5eb-aa4e-4133-b105-7cb994a22cfb"
+                # Bump alongside the image tag in deployment.yaml (see UPGRADING.md).
+                - name: CURRENT_VERSION
+                  value: "2026.1023.0"
+                - name: PROJECT_ID
+                  value: "2a899ec1-838d-4a76-a449-c02a59e5e708"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              volumeMounts:
+                - {name: script, mountPath: /scripts, readOnly: true}
+                - {name: token, mountPath: /var/run/secrets/checker, readOnly: true}
+          volumes:
+            - name: script
+              configMap:
+                name: paperclip-upgrade-checker-script
+            - name: token
+              secret:
+                secretName: paperclip-upgrade-checker
+                items:
+                  - {key: token, path: token}

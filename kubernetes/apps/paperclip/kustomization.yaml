@@ -18,6 +18,8 @@ resources:
   - bootstrap-job.yaml
   - nudger-cronjob.yaml
   - nudger-token.sops.yaml
+  - upgrade-checker-cronjob.yaml
+  - upgrade-checker-token.sops.yaml
   - rustfs-credentials.sops.yaml
   - backup-pvc.yaml
   - backup-cronjob.yaml
@@ -29,5 +31,8 @@ configMapGenerator:
   - name: paperclip-nudger-script
     files:
       - nudger.mjs
+  - name: paperclip-upgrade-checker-script
+    files:
+      - upgrade-checker.mjs
 patches:
   - path: cluster-wal-archiver-patch.yaml
