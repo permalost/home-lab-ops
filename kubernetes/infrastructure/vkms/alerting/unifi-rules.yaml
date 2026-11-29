@@ -65,7 +65,7 @@ spec:
           for: 15m
           labels:
             severity: warning
-            owner: hobbes
+            owner: max
           annotations:
             summary: 'WAN latency or loss above baseline on {{ $labels.site_name }}{{ if $labels.wan_interface }} ({{ $labels.wan_interface }}){{ end }}'
             description: >-
@@ -82,7 +82,7 @@ spec:
           for: 15m
           labels:
             severity: warning
-            owner: hobbes
+            owner: max
           annotations:
             summary: "PoE draw on {{ $labels.name }} is {{ $value | humanizePercentage }} of budget"
             description: >-
@@ -95,7 +95,7 @@ spec:
           for: 30m
           labels:
             severity: warning
-            owner: hobbes
+            owner: max
           annotations:
             summary: "Port errors rising on {{ $labels.name }} port {{ $labels.port_num }}"
             description: >-
@@ -107,7 +107,7 @@ spec:
           for: 30m
           labels:
             severity: warning
-            owner: hobbes
+            owner: max
           annotations:
             summary: "Channel utilization is {{ $value | humanizePercentage }} on {{ $labels.name }} {{ $labels.band }} GHz radio"
             description: >-
@@ -118,7 +118,7 @@ spec:
           for: 1h
           labels:
             severity: warning
-            owner: hobbes
+            owner: max
           annotations:
             summary: 'DHCP pool {{ $labels.network }} is {{ printf "%.0f" $value }}% leased'
             description: >-
