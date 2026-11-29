@@ -30,3 +30,19 @@ Also glance at the release notes for breaking changes (the 2026.1005.0 notes lis
 real task through Developer and Reviewer afterwards (the WDO-3/WDO-4 flow) before trusting the upgrade.
 
 If the image tag lives in both `deployment.yaml` and `bootstrap-job.yaml`, bump both.
+
+## Upgrade checker
+
+`upgrade-checker-cronjob.yaml` + `upgrade-checker.mjs` run weekly (Mondays 07:10 America/Boise) and
+file a WDO issue for Tracer Bullet when a newer release exists, so an upgrade is never missed again
+(added 2026-11-29 after the fleet sat on 2026.1023.0 while 2026.1117.0 was out). When you bump the
+image, also bump `CURRENT_VERSION` on the checker's CronJob or it re-files the same issue.
+
+The checker's board key lives in `upgrade-checker-token.sops.yaml` and **expires** (minted
+2026-11-29, expires 2027-11-29). Rotate before then:
+
+1. `POST /api/board-api-keys` with `{"name": "upgrade-checker", "expiresAt": "<+1y>"}` → new token.
+2. Update the token in `upgrade-checker-token.sops.yaml` (sops-encrypt), commit, reconcile.
+3. Revoke the old key (`DELETE /api/board-api-keys/{id}`).
+4. Also verify hermes-agents content (`git pull` in hermes-agents + `task agent:sync` in
+   agent-playbook) — the checker's issue reminds Tracer Bullet of this too.

@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: paperclip-upgrade-checker
+    namespace: paperclip
+type: Opaque
+stringData:
+    token: ENC[AES256_GCM,data:gHEXp0vi1XICxqRtYA0fOZTLcjDemVR4OAdt+wp/HyaeTp5yzkNkUVhdDn6VZJ9Q6BS/f3q6jjPaqQ==,iv:0AvaP8PHW2Y+8Q+socQzIzrr3eu+HBU3mhdEIh+irWQ=,tag:6Bp800hzLtIdTA4djBf8YA==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBMWE1mb09sUUlVcnRYdVhB
+            ZGV6ZHZDYUh5Q210M3p1cEtCVGdpMXppN1M4CndqQ3B6cUxmRmt3T2w5MXlpV3lp
+            WW1wWUhhWnFFRXdUL1RaUzBsNHdwdlUKLS0tIGxDL1FCajZuSXRibHdLa3BvSkJJ
+            Vlg4NVRySzJsSjBzeldncmJ4dllxWHMKHj/39xZjUBxx2o1Ec/C4RTQxrKWdOp+v
+            5DZM+6p+55soCAHK+m7FDHhTKuVt+hbzIO8Z727d21UoxTVvPIxRrw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age13tszh09s5hr9hzjdy8enq7uncz9p2z09hsvky2dn25vudr4cx37s6k5n9z
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-11-29T02:53:50Z"
+    mac: ENC[AES256_GCM,data:1kuxhoaYJofBOKYxno2LjAUv7P4jSXwk7StUJwJfz/HXkqN25jTXM/pj0OqClKEnlX6CIwr4W1bu8oOByNnd0swgi9zZs+PV+OATVlE7hWwFHvt1UcLAm5jolKhx339UbJE5DZDVEdVKxNAucdjK9aFrnLslrvBxOaCRYFhhEKM=,iv:LPnE+wJ03/xT1i6Yyz3fWExRmTUMla+hK3wZ7skFTlo=,tag:JLWJaAwD8x8rtcxpkjQiGQ==,type:str]
+    version: 3.13.3
