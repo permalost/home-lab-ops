@@ -11,8 +11,8 @@ This page holds what the implementation needs: facts about the cluster, the plan
 
 | Fact | Where |
 |---|---|
-| Three Hermes instances: `hermes-hearth`, `hermes-sage`, `hermes-dev`. All run `nousresearch/hermes-agent:v2026.9.24` (Hermes Agent v0.21.5), pinned by tag, not digest. | `kubernetes/apps/hermes-*/kustomization.yaml`, live pods |
-| Running image digest for that tag: `sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7`. | live pod `imageID` |
+| Three Hermes instances: `hermes-hearth`, `hermes-sage`, `hermes-dev`. All run `nousresearch/hermes-agent:v0.23.5` (Hermes Agent v0.23.5), pinned by tag, not digest. | `kubernetes/apps/hermes-*/kustomization.yaml`, live pods |
+| Running image digest for that tag: `sha256:bc79a80fc9cb97521f4380c5d5b2ad88e2469e50fc1d5027339bbb42cc206854` (multi-arch index for v0.23.5). | live pod `imageID` |
 | Each instance is Kustomize on `webapp/base`, args `[gateway, run]`, data on a 5Gi RWO `rook-ceph-block` PVC at `/opt/data`. `HERMES_HOME` is `/opt/data` (set by the image). | `kubernetes/clusters/orion/hermes-*.yaml`, live pod |
 | The image declares root and boots under s6, then drops to `PUID`/`PGID`. Pod level: `runAsNonRoot: true`, `seccompProfile: RuntimeDefault` (from `webapp/base`). Container override: `allowPrivilegeEscalation: false`, `runAsNonRoot: false`, `readOnlyRootFilesystem: false`. | `kubernetes/apps/hermes-hearth/patches/deploy-security-context.yaml` and its comment |
 | No Pod Security labels and no NetworkPolicy in any Hermes or Paperclip namespace. The only Cilium policy is `forgejo-runner/runner-egress`. | live namespaces and policies |
