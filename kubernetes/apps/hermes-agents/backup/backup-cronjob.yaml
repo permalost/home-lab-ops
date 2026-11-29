@@ -8,6 +8,12 @@
 # Multi-Attach. If the app pod is gone the volume is free anywhere, hence
 # preferred (soft) affinity, never required. The source mounts are
 # read-only; reads are crash-consistent (same as the ceph snapshots).
+#
+# Runs as the app's uid (1001) not nobody (65534): hermes writes state.db*
+# and cron ticker files mode 0600 owned by uid 1001, so 65534 got "permission
+# denied" on them and restic exited 3 (backups marked failed 2026-11-29). The
+# restic repos are group-writable (gid 65534, setgid dirs), verified write
+# access as uid 1001 before switching.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -33,7 +39,7 @@ spec:
           automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
-            runAsUser: 65534
+            runAsUser: 1001
             runAsGroup: 65534
             fsGroup: 65534
             seccompProfile:
