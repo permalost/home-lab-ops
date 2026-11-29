@@ -37,6 +37,18 @@ spec:
             # of native headroom under the 4Gi limit.
             - name: NODE_OPTIONS
               value: --max-old-space-size=3072
+            # Upstream bug paperclipai/paperclip#18557: in the official (pnpm
+            # workspace) image, the ACPX environment test resolves
+            # @agentclientprotocol/claude-agent-acp outside the server root and
+            # always fails with acpx_runtime_unavailable (probe-only; actual
+            # claude_local runs are unaffected — Spiff succeeded post-upgrade).
+            # These two vars bind the verifier to the image's own provider
+            # pack, making the test-environment probe pass. Drop once #20710
+            # ships in a release we run.
+            - name: PAPERCLIP_ACPX_PROVIDER_PACKAGE_ROOT
+              value: /opt/paperclip-runner/provider-pack
+            - name: PAPERCLIP_ACPX_PROVIDER_PACKAGE_MANIFEST
+              value: /opt/paperclip-runner/provider-pack/package.json
             - name: PAPERCLIP_CONFIG
               value: /config/config.json
             - name: PAPERCLIP_DEPLOYMENT_MODE
