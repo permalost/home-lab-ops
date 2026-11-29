@@ -29,7 +29,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: nudger
-              image: ghcr.io/paperclipai/paperclip:2026.1023.0
+              image: ghcr.io/paperclipai/paperclip:2026.1117.0
               imagePullPolicy: IfNotPresent
               command: ["node", "/scripts/nudger.mjs"]
               env:
