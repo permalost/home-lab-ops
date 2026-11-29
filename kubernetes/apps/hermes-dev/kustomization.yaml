@@ -25,7 +25,7 @@ labels:
 images:
   - name: my-app
     newName: nousresearch/hermes-agent
-    newTag: "v2026.9.24"                # same as hermes-sage
+    newTag: "v0.23.5"                # same as hermes-sage
 
 configMapGenerator:
   - name: hermes-config

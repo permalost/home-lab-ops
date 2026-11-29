@@ -50,7 +50,7 @@ checked against the pod's egress). To drop one, remove them. The agent discovers
 
 - **Recipe content:** change `--ref` in `truenas/patches/deploy-git-sync.yaml` to the new commit, in a PR. The
   pod restarts and fetches it. Hermes caches the skill directories, so a restart is the only way a change applies.
-- **Image:** the digest in `truenas/kustomization.yaml` is `v2026.9.24`, the same as the other Hermes pods.
+- **Image:** the digest in `truenas/kustomization.yaml` is `v0.23.5`, the same as the other Hermes pods.
   Check the helper and skills still load before bumping.
 - **git-sync:** `v4.8.0`, by digest. It runs as uid 65533 into a root-owned `emptyDir`, so it passes
   `--git-config=safe.directory:/srv/agent-content`; without it git refuses the directory ("dubious ownership").
