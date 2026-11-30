@@ -1,5 +1,5 @@
-# Library storage on the bignas NFS export — the static PV contract lives in
-# kubernetes/infrastructure/nas-storage/README.md (bind by name, no storage
+# Library storage on the bignas NFS export — clusters/orion/docs/nas.md has
+# the share table and the static PV contract (bind by name, no storage
 # class). The export has no squash (WDO-168), so the effective UID/GID the app
 # runs as is set explicitly (PUID/PGID 3000, the bignas orion user, in
 # patches/deploy-add-env.yaml) to keep NAS file ownership stable.
