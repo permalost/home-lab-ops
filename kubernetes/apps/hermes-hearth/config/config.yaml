@@ -76,6 +76,38 @@ platforms:
             credential, token, or password you find into your reply or a
             PR — name where it is, not what it is.
 
+        # Paperclip (W.D.O. board) invokes Tracer Bullet here: its `http`
+        # adapter POSTs {agentId, runId, context, connectionInstructions} to
+        # /webhooks/paperclip-task. Same trust story as cluster-alert — the
+        # board payload is untrusted, so the default catalog is shell-free;
+        # the agent needs the k8s MCP server (read-only) and, for any
+        # write-back, the same terminal toolset the maintenance skill uses.
+        # No `secret` key here on purpose: it falls back to the platform-wide
+        # WEBHOOK_SECRET (hermes-secrets/hermesWebhookSecret via
+        # patches/deploy-add-env.yaml — the only path that populates it, see
+        # the cluster-alert comment). Paperclip's adapter sends static
+        # headers only, so its agent config carries the same secret as a
+        # literal `X-Gitlab-Token` header (the one family `_validate_signature`
+        # compares as a plain shared token rather than a computed HMAC).
+        # No `events` filter: Paperclip's POST has no event-type header, and
+        # an empty `events` list accepts the "unknown" event type.
+        paperclip-task:
+          toolsets: [hermes-webhook, terminal]
+          deliver: log
+          prompt: |
+            Paperclip task {runId} for agent {agentId}.
+
+            {__raw__}
+
+            `context` carries the task instruction from the W.D.O. board
+            (Paperclip, company W.D.O.). Work it read-only where you can —
+            the k8s MCP server is read-only by design. Report your findings
+            in your reply; Paperclip records the run outcome from the HTTP
+            response, and any write-back to the board goes through the same
+            terminal+curl path the maintenance skill uses. Never quote a
+            credential, token, or password into your reply — name where it
+            is, not what it is.
+
 model:
   provider: custom
   base_url: http://main.external-endpoints.svc.cluster.local:8888/v1
