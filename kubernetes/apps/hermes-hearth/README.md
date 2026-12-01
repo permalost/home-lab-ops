@@ -222,5 +222,13 @@ alert updates one issue instead of spawning a daily one (idempotency key `alert:
 backstops same-day repeats). Env: `PAPERCLIP_API_URL` (in-cluster, so filing works if the gateway is
 down), `PAPERCLIP_HOST` (Paperclip's hostname guard needs the public Host), `PAPERCLIP_COMPANY_ID`, and
 `PAPERCLIP_API_KEY` (an agent key, in `secret.yaml`; revoke or rotate it under the agent in Paperclip).
-Paperclip cannot call Hearth yet: its `http` adapter refuses private addresses unless the exact origin is
-in `PAPERCLIP_HTTP_ADAPTER_PRIVATE_ENDPOINT_ALLOWLIST`.
+
+Paperclip can also invoke Hearth as an agent (tasks flow the other way): Tracer Bullet's `http`
+adapter targets `/webhooks/paperclip-task` (route in `config/config.yaml`, same trust story as
+`cluster-alert`). Two halves, both in git: Paperclip's deployment allowlists the hearth origin in
+`PAPERCLIP_HTTP_ADAPTER_PRIVATE_ENDPOINT_ALLOWLIST` (its adapter refuses private addresses otherwise),
+and Paperclip's agent config sends the platform-wide webhook secret as a static `X-Gitlab-Token`
+header — the only signature family the gateway compares as a plain shared token, which is all a
+static-headers HTTP client can produce. The agent's `adapterConfig.headers` live on the board, not
+in git; if the header is missing, every request 404s ("Unknown route" — a bad signature and an
+unknown route return the same status so neither can be enumerated).

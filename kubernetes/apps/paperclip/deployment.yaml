@@ -55,6 +55,13 @@ spec:
               value: authenticated
             - name: PAPERCLIP_DEPLOYMENT_EXPOSURE
               value: private
+            # http-adapter agents may target in-cluster endpoints (hermes-hearth, WDO "Tracer
+            # Bullet"). The shared guard refuses private addresses unless the exact origin is
+            # allowlisted here — comma-separated origins (scheme://host:port, no path, no trailing
+            # slash; httpAdapterPrivateEndpointAllowlist() lowercases and compares against the
+            # request URL's origin). Path/trailing-slash entries silently normalize to nothing.
+            - name: PAPERCLIP_HTTP_ADAPTER_PRIVATE_ENDPOINT_ALLOWLIST
+              value: http://hermes-hearth-svc.hermes-hearth.svc.cluster.local:8644
             - name: PAPERCLIP_PUBLIC_URL
               value: https://paperclip.${domain}
             - name: BETTER_AUTH_URL

@@ -41,6 +41,16 @@ which also has the full explanation and the roster. What lives here is the serve
 - Check a config without creating anything: `POST /api/companies/{id}/adapters/opencode_local/test-environment`
   with `{"adapterConfig":{"model":"spark/GLM-5.3-Flash-EXL3"}}` (look for `opencode_hello_probe_passed`).
 
+## http-adapter agents and private endpoints
+
+`http`-adapter agents (e.g. Tracer Bullet = hermes-hearth) are invoked by POSTing to their
+`adapterConfig.url`. The shared remote-fetch guard refuses private/cluster-local addresses unless the
+exact origin is in `PAPERCLIP_HTTP_ADAPTER_PRIVATE_ENDPOINT_ALLOWLIST` (deployment env): comma-separated
+`scheme://host:port` origins, no path, no trailing slash — entries with a path normalize to nothing.
+`hermes-hearth-svc.hermes-hearth.svc.cluster.local:8644` is the one entry; add another only when a
+second in-cluster agent endpoint exists. Auth for hearth's route lives on the agent's
+`adapterConfig.headers` (board, not git) — see `kubernetes/apps/hermes-hearth/README.md` "Paperclip".
+
 ## Hobbes's read-only cluster access
 
 Hobbes (local GLM) is the only agent with Kubernetes API access (Jon's decision on
