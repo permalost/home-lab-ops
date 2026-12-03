@@ -20,14 +20,17 @@ spec:
             (unifi_controller_up == 0)
             or (unifi_prometheus_cache_age_seconds > 300)
             or (increase(unifi_prometheus_refresh_failures_total[5m]) > 0)
-          for: 5m
+          # 10m hold: WDO-214 and WDO-347 both paged on short controller-side
+          # blips that recovered on their own; a real outage (WDO-296) held the
+          # condition for 19m+.
+          for: 10m
           labels:
             severity: critical
             owner: spiff
           annotations:
             summary: "UnPoller cannot refresh metrics from the UniFi controller"
             description: >-
-              No successful controller poll for 5m (controller_up=0, cache age over 5m, or refresh
+              No successful controller poll for 10m (controller_up=0, cache age over 5m, or refresh
               failures rising), so device and WAN metrics are stale. Check unpoller logs and that the
               controller endpoint in UP_UNIFI_CONTROLLER_0_URL is reachable. If the unpoller pod itself
               is gone, TargetDown fires instead.
