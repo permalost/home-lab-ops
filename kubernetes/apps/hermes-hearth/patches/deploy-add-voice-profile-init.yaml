@@ -60,15 +60,27 @@
         # a URL — none can contain '|' (the sed delimiter) or newline, so the
         # in-place rewrite is safe. The file itself is a hermes-managed
         # template (the image's .env.example); we only own our three keys.
-        [ -f "$P/.env" ] || touch "$P/.env"
-        for kv in "API_SERVER_KEY=$VOICE_API_SERVER_KEY" "HASS_TOKEN=$HASS_TOKEN" "HASS_URL=$HASS_URL"; do
-          k="${kv%%=*}"; v="${kv#*=}"
+        #
+        # NOTE: no brace expansions anywhere in this script (not even in
+        # comments): Flux's postBuild envsubst runs in strict mode and treats
+        # every dollar-brace expression as a variable reference, failing the
+        # build when it's unset — even inside shell quotes and YAML comments.
+        # Unbraced dollar-var and dollar-paren forms are left alone (see
+        # homeassistant init-config). That rules out a kv loop with parameter
+        # expansion, so: three explicit upserts instead.
+        upsert() {
+          k="$1"; v="$2"
           if grep -q "^$k=" "$P/.env"; then
             sed "s|^$k=.*|$k=$v|" "$P/.env" > "$P/.env.tmp" && mv "$P/.env.tmp" "$P/.env"
           else
             printf '\n# Managed by git (echo-voice-thing): voice profile credentials\n%s=%s\n' "$k" "$v" >> "$P/.env"
           fi
-        done
+        }
+        [ -f "$P/.env" ] || touch "$P/.env"
+        upsert API_SERVER_KEY "$VOICE_API_SERVER_KEY"
+        upsert HASS_TOKEN "$HASS_TOKEN"
+        upsert HASS_URL "$HASS_URL"
+        unset -f upsert
         chmod 600 "$P/.env"
         chown 1000:1000 "$P/.env"
         echo "$VOICE_SEED_VERSION" > "$P/.seed-version"
