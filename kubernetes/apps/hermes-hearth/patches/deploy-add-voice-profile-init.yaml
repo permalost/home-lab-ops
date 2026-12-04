@@ -41,19 +41,14 @@
         set -e
         P=/dest/profiles/voice
         mkdir -p "$P/plugins"
-        # The PVC tree is owned by the hermes user (1000) — the main container
-        # runs as non-root and must be able to read everything we seed.
-        chown -R 1000:1000 "$P" 2>/dev/null || true
         # --- git-owned files: overwrite every boot ---
         cp /src/config.yaml "$P/config.yaml"
         cp /src/SOUL.md "$P/SOUL.md"
-        chown 1000:1000 "$P/config.yaml" "$P/SOUL.md"
         # --- plugin: copy once per seed version from the launch home's
         #     catalog install on the same PVC (no tarball to maintain) ---
         if [ -d /plugins-src/homeassistant ] && [ "$(cat "$P/.seed-version" 2>/dev/null)" != "$VOICE_SEED_VERSION" ]; then
           rm -rf "$P/plugins/homeassistant"
           cp -a /plugins-src/homeassistant "$P/plugins/homeassistant"
-          chown -R 1000:1000 "$P/plugins/homeassistant"
         fi
         # --- .env keys: idempotent upsert of our three keys ---
         # Values here are a hex key, a JWT (base64url: only [A-Za-z0-9_-]) and
@@ -82,9 +77,7 @@
         upsert HASS_URL "$HASS_URL"
         unset -f upsert
         chmod 600 "$P/.env"
-        chown 1000:1000 "$P/.env"
         echo "$VOICE_SEED_VERSION" > "$P/.seed-version"
-        chown 1000:1000 "$P/.seed-version"
     env:
       - name: VOICE_SEED_VERSION
         value: "1"
@@ -113,9 +106,14 @@
         subPath: plugins
         readOnly: true
     securityContext:
-      # runAsNonRoot false: must write the data PVC owned by hermes (1000).
-      # Same tradeoff as homeassistant's init-config; drops all capabilities.
-      runAsNonRoot: false
+      # Run AS the hermes user (1000): the data PVC is owned 1000:1000, and
+      # with all capabilities dropped even root has no DAC_OVERRIDE, so a
+      # uid-0 init simply cannot write there (live-verified: 'mkdir:
+      # Permission denied' CrashLoop). As uid 1000 everything it creates is
+      # natively owned 1000:1000 — no chown needed, no privileges at all.
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
       allowPrivilegeEscalation: false
       capabilities:
         drop: [ALL]
