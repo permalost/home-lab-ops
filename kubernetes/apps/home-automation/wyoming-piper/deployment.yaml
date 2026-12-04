@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wyoming-piper
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  strategy:
+    # The voice cache PVC is RWO.
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wyoming-piper
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wyoming-piper
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # Same story as wyoming-whisper: no non-root user in the image; 65532
+        # verified working (voice download + port bind as this uid).
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wyoming-piper
+          image: wyoming-piper
+          imagePullPolicy: IfNotPresent
+          # Image entrypoint is `bash docker_run.sh` -> wyoming_piper with
+          # --uri tcp://0.0.0.0:10200 --data-dir /data already set. The voice
+          # .onnx/.json download to /data on first boot.
+          args: ["--voice", "en_US-ryan-high"]
+          ports:
+            - name: tts
+              containerPort: 10200
+              protocol: TCP
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            tcpSocket:
+              port: tts
+            failureThreshold: 60
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: tts
+            failureThreshold: 3
+            periodSeconds: 60
+          readinessProbe:
+            tcpSocket:
+              port: tts
+            failureThreshold: 3
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: wyoming-piper-data
