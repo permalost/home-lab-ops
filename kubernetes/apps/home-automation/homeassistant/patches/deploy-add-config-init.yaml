@@ -135,8 +135,23 @@
         #        01kzffmf8ee92v127t4pdcw8da) verbatim and stays preferred so
         #        nothing else changes behavior until a satellite is pointed
         #        at the Hermes pipeline.
+        #   19 - FIX red-flash bug set found live 2026-12-04 (all three
+        #        verified from HA source + logs): (a) pipeline engines must
+        #        be ENTITY IDs (stt.faster_whisper / tts.piper), not
+        #        host:port strings — stt.async_get_speech_to_text_engine
+        #        matches entity_id/provider name only, a host:port value
+        #        never matches and the run dies with stt-provider-missing;
+        #        (b) tts_language must be en_US — piper registers en_US/
+        #        en_GB, plain "en" fails TTS validation; (c) the wyoming
+        #        integration needs CONFIG ENTRIES to exist at all, else
+        #        no stt/tts entities are created and pipelines have
+        #        nothing to point at. core.config_entries.seed.json is
+        #        copied ONLY when /dest/.storage/core.config_entries does
+        #        not yet exist (fresh boot; HA's onboarding then adds the
+        #        rest) — an existing file is never touched, live-managed
+        #        entries stay live.
         [
-          "SEED_VERSION=18; if [ ! -f /dest/configuration.yaml ] || [ \"$(cat /dest/.seed-version 2>/dev/null)\" != \"$SEED_VERSION\" ]; then cp /src/configuration.yaml /dest/configuration.yaml && chmod +w /dest/configuration.yaml && mkdir -p /dest/.storage && cp /src/http-storage.json /dest/.storage/http && chmod +w /dest/.storage/http && mkdir -p /dest/custom_components && base64 -d /src/hermes_voice.tar.gz.b64 | tar -xz -C /dest/custom_components/ && cp /src/assist-pipelines.json /dest/.storage/assist_pipeline.pipelines && chmod +w /dest/.storage/assist_pipeline.pipelines && echo \"$SEED_VERSION\" > /dest/.seed-version; fi; cp /src/automations_gitops.yaml /dest/automations_gitops.yaml && chmod +w /dest/automations_gitops.yaml; cp /secrets-src/secrets.yaml /dest/secrets.yaml && chmod +w /dest/secrets.yaml; mkdir -p /dest/esl; for f in automations.yaml scenes.yaml scripts.yaml; do [ -f \"/dest/$f\" ] || { echo '[]' > \"/dest/$f\" && chmod +w \"/dest/$f\"; }; done",
+          "SEED_VERSION=19; if [ ! -f /dest/configuration.yaml ] || [ \"$(cat /dest/.seed-version 2>/dev/null)\" != \"$SEED_VERSION\" ]; then cp /src/configuration.yaml /dest/configuration.yaml && chmod +w /dest/configuration.yaml && mkdir -p /dest/.storage && cp /src/http-storage.json /dest/.storage/http && chmod +w /dest/.storage/http && mkdir -p /dest/custom_components && base64 -d /src/hermes_voice.tar.gz.b64 | tar -xz -C /dest/custom_components/ && cp /src/assist-pipelines.json /dest/.storage/assist_pipeline.pipelines && chmod +w /dest/.storage/assist_pipeline.pipelines && [ -f /dest/.storage/core.config_entries ] || cp /src/core.config_entries.seed.json /dest/.storage/core.config_entries; chmod +w /dest/.storage/core.config_entries 2>/dev/null; echo \"$SEED_VERSION\" > /dest/.seed-version; fi; cp /src/automations_gitops.yaml /dest/automations_gitops.yaml && chmod +w /dest/automations_gitops.yaml; cp /secrets-src/secrets.yaml /dest/secrets.yaml && chmod +w /dest/secrets.yaml; mkdir -p /dest/esl; for f in automations.yaml scenes.yaml scripts.yaml; do [ -f \"/dest/$f\" ] || { echo '[]' > \"/dest/$f\" && chmod +w \"/dest/$f\"; }; done",
         ]
       volumeMounts:
         - name: config-src
