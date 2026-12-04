@@ -41,6 +41,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            # readOnlyRootFilesystem: same as whisper — synthesis paths use
+            # python tempfile; a writable /tmp keeps requests off the
+            # read-only root filesystem.
+            - name: tmp
+              mountPath: /tmp
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -71,3 +76,5 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: wyoming-piper-data
+        - name: tmp
+          emptyDir: {}
