@@ -7,6 +7,8 @@ resources:
   - namespace.yaml
   - mosquitto
   - zigbee2mqtt
+  - wyoming-whisper
+  - wyoming-piper
   - backup-pvc-mosquitto.yaml
   - backup-cronjob-mosquitto.yaml
   - backup-pvc-zigbee2mqtt.yaml

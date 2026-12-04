@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wyoming-whisper
+spec:
+  revisionHistoryLimit: 3
+  replicas: 1
+  strategy:
+    # The model cache PVC is RWO.
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wyoming-whisper
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wyoming-whisper
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # The image has no non-root user defined (runs as root by default);
+        # 65532 is the standard "nobody"-style uid. Verified: the entrypoint
+        # downloads the model into /data and binds 0.0.0.0:10300 fine as this uid.
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: wyoming-whisper
+          image: wyoming-whisper
+          imagePullPolicy: IfNotPresent
+          # Image entrypoint is `bash docker_run.sh` -> wyoming_faster_whisper
+          # with --uri tcp://0.0.0.0:10300 --data-dir /data already set.
+          # small-int8 selects the rhasspy/faster-whisper-small-int8 model
+          # (the image has no --quantize flag; int8 is part of the model name).
+          args: ["--model", "small-int8", "--device", "cpu"]
+          env:
+            # Image default; set explicitly so the cache location is obvious.
+            - name: HF_HOME
+              value: /data
+            - name: XDG_CACHE_HOME
+              value: /data
+          ports:
+            - name: stt
+              containerPort: 10300
+              protocol: TCP
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # tcp probes: the Wyoming protocol is TCP, not HTTP. The process binds
+          # the port only after the model is loaded (or downloaded on first
+          # boot), so the startupProbe budget is generous.
+          startupProbe:
+            tcpSocket:
+              port: stt
+            failureThreshold: 120
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: stt
+            failureThreshold: 3
+            periodSeconds: 60
+          readinessProbe:
+            tcpSocket:
+              port: stt
+            failureThreshold: 3
+            periodSeconds: 30
+          # CPU has a request and no limit (repo standard): STT is latency
+          # sensitive and bursty. Memory is bounded both ways — the small-int8
+          # model's working set fits well under the limit.
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: wyoming-whisper-data

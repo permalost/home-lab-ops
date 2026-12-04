@@ -126,8 +126,17 @@
         #        aren't blocked from hermes-hearth's read-only cluster
         #        access, Secrets are. Also dropped the never-paired
         #        od4540e4 placeholder tag_map entry.
+        #   18 - echo-voice-thing phase 2: hermes_voice custom component
+        #        (conversation agent -> hearth) unpacked into
+        #        custom_components/, and an Assist pipeline seed adding the
+        #        "Hermes" pipeline (conversation.hermes + in-cluster
+        #        wyoming-whisper/wyoming-piper) next to the existing one.
+        #        Seed JSON preserves the live "Home Assistant" item (id
+        #        01kzffmf8ee92v127t4pdcw8da) verbatim and stays preferred so
+        #        nothing else changes behavior until a satellite is pointed
+        #        at the Hermes pipeline.
         [
-          "SEED_VERSION=17; if [ ! -f /dest/configuration.yaml ] || [ \"$(cat /dest/.seed-version 2>/dev/null)\" != \"$SEED_VERSION\" ]; then cp /src/configuration.yaml /dest/configuration.yaml && chmod +w /dest/configuration.yaml && mkdir -p /dest/.storage && cp /src/http-storage.json /dest/.storage/http && chmod +w /dest/.storage/http && echo \"$SEED_VERSION\" > /dest/.seed-version; fi; cp /src/automations_gitops.yaml /dest/automations_gitops.yaml && chmod +w /dest/automations_gitops.yaml; cp /secrets-src/secrets.yaml /dest/secrets.yaml && chmod +w /dest/secrets.yaml; mkdir -p /dest/esl; for f in automations.yaml scenes.yaml scripts.yaml; do [ -f \"/dest/$f\" ] || { echo '[]' > \"/dest/$f\" && chmod +w \"/dest/$f\"; }; done",
+          "SEED_VERSION=18; if [ ! -f /dest/configuration.yaml ] || [ \"$(cat /dest/.seed-version 2>/dev/null)\" != \"$SEED_VERSION\" ]; then cp /src/configuration.yaml /dest/configuration.yaml && chmod +w /dest/configuration.yaml && mkdir -p /dest/.storage && cp /src/http-storage.json /dest/.storage/http && chmod +w /dest/.storage/http && mkdir -p /dest/custom_components && base64 -d /src/hermes_voice.tar.gz.b64 | tar -xz -C /dest/custom_components/ && cp /src/assist-pipelines.json /dest/.storage/assist_pipeline.pipelines && chmod +w /dest/.storage/assist_pipeline.pipelines && echo \"$SEED_VERSION\" > /dest/.seed-version; fi; cp /src/automations_gitops.yaml /dest/automations_gitops.yaml && chmod +w /dest/automations_gitops.yaml; cp /secrets-src/secrets.yaml /dest/secrets.yaml && chmod +w /dest/secrets.yaml; mkdir -p /dest/esl; for f in automations.yaml scenes.yaml scripts.yaml; do [ -f \"/dest/$f\" ] || { echo '[]' > \"/dest/$f\" && chmod +w \"/dest/$f\"; }; done",
         ]
       volumeMounts:
         - name: config-src

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wyoming-piper-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      # en_US-ryan-high is ~64 MB; the cache persists so pod reschedules don't
+      # re-download the voice from HuggingFace (a WAN dependency for TTS).
+      storage: 1Gi

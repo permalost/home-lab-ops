@@ -1,0 +1,38 @@
+# Voice profile (profiles/voice on the PVC) — git-owned seed, copied by the
+# init-voice-profile initContainer on every boot (git/Flux wins; the gateway
+# re-adds its own bookkeeping keys after load).
+#
+# Model: routed to the main.external-endpoints vLLM pod (same backend the
+# launch home uses) — the voice profile runs the same GLM-5.3-Flash-EXL3 but
+# with its own toolset/persona (see platform_toolsets + SOUL.md in this dir).
+model:
+  provider: custom
+  base_url: http://main.external-endpoints.svc.cluster.local:8888/v1
+  default: GLM-5.3-Flash-EXL3
+  context_length: 1000000
+  max_tokens: 8192
+
+# homeassistant is a USER plugin (installed at /opt/data/plugins/homeassistant
+# from the official catalog, v2.0.4). A profile scans bundled plugins +
+# its OWN plugins/ dir, so the initContainer also seeds plugins/homeassistant
+# from the launch home's copy; this allow-list is what actually loads it
+# (plugins.enabled: None = opt-in, nothing auto-enabled per profile).
+plugins:
+  enabled:
+    - homeassistant
+
+# api_server (the /p/voice surface hearth's hermes_voice component calls)
+# gets the safe bundle (web/vision/image_gen) + the ha_* tools. Terminal,
+# file and code-execution stay off — a voice satellite has no business
+# running shell commands.
+platform_toolsets:
+  api_server: [safe, homeassistant]
+
+agent:
+  # No session history in voice turns (privacy + prompt weight).
+  disabled_toolsets:
+    - session_search
+  # Voice latency: keep reasoning minimal.
+  reasoning_effort: low
+
+_config_version: 54

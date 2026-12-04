@@ -1,0 +1,116 @@
+# Seeds the voice profile onto the data PVC (profiles/voice/), the same
+# git-owned pattern as homeassistant's init-config:
+#
+#   config.yaml, SOUL.md, plugins/homeassistant/ — copied from git EVERY boot
+#     (overwrite; git is the source of truth for these).
+#   .env — MERGED, not overwritten: the file is hermes-managed (the image
+#     ships a placeholder template the container bootstraps), so the init
+#     only appends/updates the three keys we own (API_SERVER_KEY,
+#     HASS_TOKEN, HASS_URL) from the SOPS secret. Values arrive as env vars.
+#     Idempotent: existing lines are replaced in place, missing ones appended.
+#
+# Why an initContainer at all: profile dirs are PVC-resident, so a subPath
+# configMap mount (the launch home's config.yaml approach) can't work for
+# them — the file has to be written onto the volume.
+#
+# The .seed-version marker gates nothing here EXCEPT the plugin copy —
+# config.yaml/SOUL.md/.env-key updates are cheap and always applied; the
+# plugin dir copy runs when the marker changes so a boot doesn't re-copy
+# ~420K every restart (it is also cheap, but the marker documents which seed
+# version the volume carries).
+#
+# Credentials: VOICE_API_SERVER_KEY is a NEW value distinct from the launch
+# home's API_SERVER_KEY — /p/voice auth is profile-scoped
+# (agent/secret_scope.py deliberately excludes API_SERVER_KEY from the
+# global-env fallback list), so without a profile-local key every
+# /p/voice/* request fails closed with 401. HASS_TOKEN is the same HA
+# long-lived token the launch home uses (hermes-secrets), re-mounted here
+# because the ha_* plugin tools read profile-scoped secrets only.
+# The base deployment has no initContainers — create the array first.
+- op: add
+  path: /spec/template/spec/initContainers
+  value: []
+- op: add
+  path: /spec/template/spec/initContainers/-
+  value:
+    name: init-voice-profile
+    image: busybox:1.36
+    command: ["/bin/sh", "-c"]
+    args:
+      - |
+        set -e
+        P=/dest/profiles/voice
+        mkdir -p "$P/plugins"
+        # The PVC tree is owned by the hermes user (1000) — the main container
+        # runs as non-root and must be able to read everything we seed.
+        chown -R 1000:1000 "$P" 2>/dev/null || true
+        # --- git-owned files: overwrite every boot ---
+        cp /src/config.yaml "$P/config.yaml"
+        cp /src/SOUL.md "$P/SOUL.md"
+        chown 1000:1000 "$P/config.yaml" "$P/SOUL.md"
+        # --- plugin: copy once per seed version from the launch home's
+        #     catalog install on the same PVC (no tarball to maintain) ---
+        if [ -d /plugins-src/homeassistant ] && [ "$(cat "$P/.seed-version" 2>/dev/null)" != "$VOICE_SEED_VERSION" ]; then
+          rm -rf "$P/plugins/homeassistant"
+          cp -a /plugins-src/homeassistant "$P/plugins/homeassistant"
+          chown -R 1000:1000 "$P/plugins/homeassistant"
+        fi
+        # --- .env keys: idempotent upsert of our three keys ---
+        # Values here are a hex key, a JWT (base64url: only [A-Za-z0-9_-]) and
+        # a URL — none can contain '|' (the sed delimiter) or newline, so the
+        # in-place rewrite is safe. The file itself is a hermes-managed
+        # template (the image's .env.example); we only own our three keys.
+        [ -f "$P/.env" ] || touch "$P/.env"
+        for kv in "API_SERVER_KEY=$VOICE_API_SERVER_KEY" "HASS_TOKEN=$HASS_TOKEN" "HASS_URL=$HASS_URL"; do
+          k="${kv%%=*}"; v="${kv#*=}"
+          if grep -q "^$k=" "$P/.env"; then
+            sed "s|^$k=.*|$k=$v|" "$P/.env" > "$P/.env.tmp" && mv "$P/.env.tmp" "$P/.env"
+          else
+            printf '\n# Managed by git (echo-voice-thing): voice profile credentials\n%s=%s\n' "$k" "$v" >> "$P/.env"
+          fi
+        done
+        chmod 600 "$P/.env"
+        chown 1000:1000 "$P/.env"
+        echo "$VOICE_SEED_VERSION" > "$P/.seed-version"
+        chown 1000:1000 "$P/.seed-version"
+    env:
+      - name: VOICE_SEED_VERSION
+        value: "1"
+      - name: VOICE_API_SERVER_KEY
+        valueFrom:
+          secretKeyRef:
+            name: hermes-secrets
+            key: HERMES_VOICE_API_SERVER_KEY
+      - name: HASS_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: hermes-secrets
+            key: HASS_TOKEN
+      - name: HASS_URL
+        value: https://ha.orion.norseamerican.com
+    volumeMounts:
+      - name: voice-config
+        mountPath: /src
+      - name: data
+        mountPath: /dest
+      # Same PVC, second mount: the launch home's user-plugin install lives
+      # at /opt/data/plugins — read it from there instead of shipping the
+      # plugin in git twice (the catalog install stays the source of truth).
+      - name: data
+        mountPath: /plugins-src
+        subPath: plugins
+        readOnly: true
+    securityContext:
+      # runAsNonRoot false: must write the data PVC owned by hermes (1000).
+      # Same tradeoff as homeassistant's init-config; drops all capabilities.
+      runAsNonRoot: false
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+      readOnlyRootFilesystem: true
+- op: add
+  path: /spec/template/spec/volumes/-
+  value:
+    name: voice-config
+    configMap:
+      name: hermes-voice-profile
