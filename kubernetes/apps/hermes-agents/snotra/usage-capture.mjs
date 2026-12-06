@@ -10,8 +10,7 @@
 // House style: plain fetch (see paperclip/upgrade-checker.mjs), no shell-out,
 // no secrets in argv or in the rendered ConfigMap — everything comes from env.
 
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -36,7 +35,11 @@ async function capture() {
 
 function push(snapshot) {
   const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  const dir = mkdtempSync(join(tmpdir(), "usage-"));
+  // Workdir inside TMPDIR, not /tmp: the pod runs readOnlyRootFilesystem, so only
+  // the kubelet's mounted tmp dir is writable. Never /tmp literally — that 403s
+  // (EROFS) under the hardened securityContext.
+  const base = process.env.TMPDIR || "/tmp";
+  const dir = mkdirSync(join(base, "usage-" + ts), { recursive: true });
   try {
     const repo = join(dir, "fleet-vault");
     // Token via a credential helper that echoes it from env — nothing in argv.
