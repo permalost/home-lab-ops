@@ -1,9 +1,8 @@
 # Env for the coordinator. Two secret sources by design (see secret.yaml's header):
-# hermes-secrets (SOPS fallback: API_SERVER_KEY, FORGEJO_READ_TOKEN for the git-sync
-# init container, hermesWebhookSecret) and hermes-snotra-eso (ExternalSecret from
-# Bitwarden: FORGEJO_TOKEN, PAPERCLIP_API_KEY, TELEGRAM_BOT_TOKEN). Every name here
-# must also be listed under terminal.env_passthrough in config/config.yaml, or Hermes
-# strips it.
+# hermes-secrets (SOPS: API_SERVER_KEY, FORGEJO_READ_TOKEN for the git-sync init
+# container) and hermes-snotra-eso (ExternalSecret from Bitwarden: FORGEJO_TOKEN,
+# PAPERCLIP_API_KEY, TELEGRAM_BOT_TOKEN). Every name here must also be listed under
+# terminal.env_passthrough in config/config.yaml, or Hermes strips it.
 - op: add
   path: /spec/template/spec/containers/0/env
   value:

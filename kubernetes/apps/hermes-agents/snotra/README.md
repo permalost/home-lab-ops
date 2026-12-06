@@ -14,10 +14,12 @@ pinned SHA, no cluster credentials, egress allowlist).
 - **Secrets are the ESO pilot** (ADR-0004 supersedes SOPS for new agents):
   `externalsecret.yaml` pulls agent-owned credentials from Bitwarden
   (`hermes-snotra-eso` target) while `secret.yaml` (SOPS) keeps the
-  cluster-generated ones (`API_SERVER_KEY`, git-sync's `FORGEJO_READ_TOKEN`,
-  `hermesWebhookSecret`). Fallback if ESO/Bitwarden is down at rollout: add the
-  three ESO keys to `secret.yaml` with `sops set` and point the env patch at
-  `hermes-secrets`.
+  cluster-generated ones (`API_SERVER_KEY`, git-sync's `FORGEJO_READ_TOKEN`).
+  No `hermesWebhookSecret`: Snotra is invoked through its API server (`:8642`,
+  `adapterConfig.agentDefaultsPayload`), not the webhook platform — see the
+  Paperclip deployment allowlist comment. Fallback if ESO/Bitwarden is down at
+  rollout: add the ESO keys to `secret.yaml` with `sops set` and point the env
+  patch at `hermes-secrets`.
 - **Write-back**: `PAPERCLIP_API_KEY` is a task_bridge-scoped board key (Cluster
   Alerts + agent-work routing projects) — not the agent's claimed key, per
   design-0002. Minted per migration-runbook step 5 after the hire.
@@ -36,7 +38,6 @@ pinned SHA, no cluster credentials, egress allowlist).
 |---|---|---|
 | `API_SERVER_KEY` | `hermes-secrets` (SOPS) | Bearer key for this pod's API server (`:8642`) — the Paperclip hire uses it |
 | `FORGEJO_READ_TOKEN` | `hermes-secrets` (SOPS) | git-sync init container (recipe checkout, read-only) |
-| `hermesWebhookSecret` | `hermes-secrets` (SOPS) | Platform-wide webhook secret; the Paperclip adapter's `X-Gitlab-Token` header must equal it (board config, not git) |
 | `FORGEJO_TOKEN` | `hermes-snotra-eso` (Bitwarden) | agent-chief's token (ADR-0007 move, fresh mint) |
 | `PAPERCLIP_API_KEY` | `hermes-snotra-eso` (Bitwarden) | task_bridge-scoped bridge key |
 | `TELEGRAM_BOT_TOKEN` | `hermes-snotra-eso` (Bitwarden) | Snotra's own bot; `TELEGRAM_ALLOWED_USERS`/`HOME_CHANNEL` are env in deploy-add-env (Jon's id, load-bearing) |
