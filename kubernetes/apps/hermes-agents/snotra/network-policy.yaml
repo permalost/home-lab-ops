@@ -1,0 +1,68 @@
+# Egress allowlist for the coordinator: the model endpoints, the in-cluster Forgejo
+# (git-sync of the recipe + agent's own git writes to fleet-vault), the Paperclip API
+# (bridge write-back), and the public internet on 80/443 (git over HTTPS to Forgejo is
+# in-cluster; internet is documentation/package access, same as truenas). No cluster
+# API, no NAS, no UniFi, no LAN. The coordinator has no k8s credentials at all.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-snotra
+  ingress:
+    # Only pods in this namespace (the API also needs its bearer key). Paperclip
+    # reaches the API server through its own agent config, not ingress here.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hermes-agents
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+    # git-sync init container: in-cluster Forgejo only.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+      toPorts:
+        - ports:
+            - {port: "3000", protocol: TCP}
+    # Model endpoints (Services without a selector).
+    - toServices:
+        - k8sService:
+            serviceName: main
+            namespace: external-endpoints
+        - k8sService:
+            serviceName: aux
+            namespace: external-endpoints
+      toPorts:
+        - ports:
+            - {port: "8888", protocol: TCP}
+    # Paperclip: bridge write-back (comments, status) and the hire-time API.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+      toPorts:
+        - ports:
+            - {port: "3100", protocol: TCP}
+    # The public internet, web ports only. Private, loopback, link-local and carrier-grade NAT
+    # ranges are excluded, so this reaches nothing on the cluster or the LAN (the destinations
+    # above are the only private ones).
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}

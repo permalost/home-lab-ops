@@ -1,0 +1,11 @@
+# hermes-snotra-eso is created by the ExternalSecret (externalsecret.yaml, store
+# bitwarden-orion) and only exists at runtime, so kube-linter cannot resolve it
+# when it renders this overlay. Same ignore as firefly/netbox/paperclip put on
+# their own deployments; here it lands via a patch because the overlay has no
+# Deployment of its own (the base template is shared).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy
+  annotations:
+    ignore-check.kube-linter.io/env-value-from: "hermes-snotra-eso is created by an ExternalSecret (ESO)"

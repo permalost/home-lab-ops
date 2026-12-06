@@ -6,4 +6,5 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - truenas
+  - snotra
   - backup

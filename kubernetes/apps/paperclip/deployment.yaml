@@ -60,8 +60,11 @@ spec:
             # allowlisted here — comma-separated origins (scheme://host:port, no path, no trailing
             # slash; httpAdapterPrivateEndpointAllowlist() lowercases and compares against the
             # request URL's origin). Path/trailing-slash entries silently normalize to nothing.
+            # hermes-snotra:8642 is the coordinator's API server (Paperclip invokes it via the
+            # hermes_gateway adapter's agentDefaultsPayload, not the webhook platform — see
+            # wdo/agent-playbook docs/paperclip-hermes-integration.md).
             - name: PAPERCLIP_HTTP_ADAPTER_PRIVATE_ENDPOINT_ALLOWLIST
-              value: http://hermes-hearth-svc.hermes-hearth.svc.cluster.local:8644
+              value: http://hermes-hearth-svc.hermes-hearth.svc.cluster.local:8644,http://hermes-snotra-svc.hermes-agents.svc.cluster.local:8642
             - name: PAPERCLIP_PUBLIC_URL
               value: https://paperclip.${domain}
             - name: BETTER_AUTH_URL

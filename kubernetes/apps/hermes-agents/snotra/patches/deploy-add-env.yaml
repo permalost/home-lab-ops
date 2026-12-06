@@ -1,0 +1,54 @@
+# Env for the coordinator. Two secret sources by design (see secret.yaml's header):
+# hermes-secrets (SOPS fallback: API_SERVER_KEY, FORGEJO_READ_TOKEN for the git-sync
+# init container, hermesWebhookSecret) and hermes-snotra-eso (ExternalSecret from
+# Bitwarden: FORGEJO_TOKEN, PAPERCLIP_API_KEY, TELEGRAM_BOT_TOKEN). Every name here
+# must also be listed under terminal.env_passthrough in config/config.yaml, or Hermes
+# strips it.
+- op: add
+  path: /spec/template/spec/containers/0/env
+  value:
+    - name: PUID
+      value: "1002"                      # distinct from the other Hermes pods (truenas=1001)
+    - name: PGID
+      value: "1002"
+    - name: API_SERVER_ENABLED
+      value: "true"
+    - name: API_SERVER_HOST
+      value: "0.0.0.0"
+    - name: API_SERVER_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hermes-secrets
+          key: API_SERVER_KEY
+    # The Paperclip hire (runbook step 4) points at this API server; the bridge key
+    # (step 5) is how the agent writes back. Telegram: new bot, allowlist is
+    # load-bearing (gateway falls open to pair-mode without it) — Jon's user id,
+    # same as hearth.
+    - name: FORGEJO_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: hermes-snotra-eso
+          key: FORGEJO_TOKEN
+    - name: PAPERCLIP_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hermes-snotra-eso
+          key: PAPERCLIP_API_KEY
+    - name: TELEGRAM_BOT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: hermes-snotra-eso
+          key: TELEGRAM_BOT_TOKEN
+    - name: TELEGRAM_ALLOWED_USERS
+      value: "8852997015"
+    - name: TELEGRAM_HOME_CHANNEL
+      value: "8852997015"
+    # Paperclip write-back (same shape as hermes-hearth): in-cluster URL keeps
+    # filing working when the gateway is down; PAPERCLIP_HOST satisfies the
+    # hostname guard.
+    - name: PAPERCLIP_API_URL
+      value: "http://paperclip.paperclip.svc.cluster.local:3100"
+    - name: PAPERCLIP_HOST
+      value: "paperclip.orion.norseamerican.com"
+    - name: PAPERCLIP_COMPANY_ID
+      value: "9adf9ab3-e240-4ec5-9f9a-8eb53ca1a952"
