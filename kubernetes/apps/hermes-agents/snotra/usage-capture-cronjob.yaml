@@ -62,10 +62,17 @@ spec:
                       key: FLEET_VAULT_TOKEN
                 - name: FLEET_VAULT_HOST
                   value: "git.orion.norseamerican.com"
+                # The script builds its git workdir under TMPDIR (readOnlyRootFilesystem
+                # means /tmp itself is not writable); the kubelet does not set TMPDIR,
+                # so point it at the pod-writable emptyDir.
+                - name: TMPDIR
+                  value: /tmp
               volumeMounts:
                 - name: scripts
                   mountPath: /scripts
                   readOnly: true
+                - name: tmp
+                  mountPath: /tmp
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -78,3 +85,5 @@ spec:
             - name: scripts
               configMap:
                 name: usage-capture-script
+            - name: tmp
+              emptyDir: {}
