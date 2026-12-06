@@ -93,6 +93,10 @@ pattern's kept consistent).
   `webapp/base`'s defaults from the start (`1` cpu / `1Gi` mem limit) —
   zigbee2mqtt's `webapp/base` default of `cpu: 10m` throttled it badly
   (#90); no reason to rediscover that here.
+- **Driving HA's API from inside the pod** (config flows, `logger/set_level`,
+  websocket pipelines, announce): verified payloads in
+  `docs/agents/ha-api-cookbook.md` (repo-local) — read it before the first
+  call of a session; API contracts are read, not guessed.
 - **First boot of Home Assistant needs a human**: visiting `ha.${domain}`
   walks through HA's own onboarding (create the admin account, name the
   instance) — nothing about that is config-file-representable, so it isn't
