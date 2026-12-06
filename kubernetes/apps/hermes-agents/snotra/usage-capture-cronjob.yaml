@@ -1,0 +1,80 @@
+# Usage-capture CronJob: one JSON snapshot of the Claude subscription windows per run
+# into wdo/fleet-vault windows/ (the Snotra spec's "window ledger" plumbing). Model-free
+# by spec: curl against the OAuth usage endpoint, no agent, no GLM stream (the 4-stream
+# cap is untouched). The response shape is verified (2026-12-05): five_hour.utilization,
+# five_hour.resets_at, seven_day... — the ledger data the later routing phase reads.
+#
+# Credentials (both via Bitwarden ESO, hermes-snotra-eso):
+#   CLAUDE_CODE_OAUTH_TOKEN — the pod-token pattern's own credential; the endpoint
+#     accepts it directly (verified), so the claude CLI is not needed in the image.
+#   FLEET_VAULT_TOKEN — a Forgejo deploy key/token scoped to wdo/fleet-vault (write).
+#
+# Codex/ChatGPT capture is NEEDS_VALIDATION (Snotra spec): add a second capture block
+# here once its output format is confirmed at build time.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: usage-capture
+  annotations:
+    # hermes-snotra-eso is created by the ExternalSecret (externalsecret.yaml) and
+    # only exists at runtime; same ignore as firefly/netbox/paperclip.
+    ignore-check.kube-linter.io/env-value-from: "hermes-snotra-eso is created by an ExternalSecret (ESO)"
+    wdo.norseamerican.com/description: >-
+      Hourly Claude /usage snapshot to wdo/fleet-vault windows/ (model-free; Snotra
+      spec window-ledger plumbing, created 2026-12-05).
+spec:
+  # Off the :00/:30 marks (house rule); hourly is enough for 5h/7d windows.
+  schedule: "17 * * * *"
+  timeZone: America/Boise
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: capture
+              # Same image family as the other CronJobs; node is all this needs.
+              image: ghcr.io/paperclipai/paperclip:2026.1117.0
+              imagePullPolicy: IfNotPresent
+              command: ["node", "/scripts/usage-capture.mjs"]
+              env:
+                - name: CLAUDE_CODE_OAUTH_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: hermes-snotra-eso
+                      key: CLAUDE_CODE_OAUTH_TOKEN
+                - name: FLEET_VAULT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: hermes-snotra-eso
+                      key: FLEET_VAULT_TOKEN
+                - name: FLEET_VAULT_HOST
+                  value: "git.orion.norseamerican.com"
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {memory: 128Mi}
+          volumes:
+            - name: scripts
+              configMap:
+                name: usage-capture-script
