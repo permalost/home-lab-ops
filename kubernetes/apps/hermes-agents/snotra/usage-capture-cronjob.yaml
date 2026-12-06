@@ -66,6 +66,10 @@ spec:
                 - name: scripts
                   mountPath: /scripts
                   readOnly: true
+                # push() mkdtemps its clone under os.tmpdir(); with
+                # readOnlyRootFilesystem this needs a writable /tmp.
+                - name: tmp
+                  mountPath: /tmp
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
@@ -78,3 +82,5 @@ spec:
             - name: scripts
               configMap:
                 name: usage-capture-script
+            - name: tmp
+              emptyDir: {}
