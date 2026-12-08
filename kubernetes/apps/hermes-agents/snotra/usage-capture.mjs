@@ -29,7 +29,12 @@ async function capture() {
   const res = await fetch(API_URL, {
     headers: { Authorization: "Bearer " + TOKEN, "anthropic-beta": BETA },
   });
-  if (!res.ok) throw new Error("usage endpoint " + res.status);
+  if (!res.ok) {
+    // Surface the API error body (error type/message, request id - no
+    // credentials) so a failure is diagnosable from pod logs alone.
+    const body = await res.text().catch(() => "");
+    throw new Error("usage endpoint " + res.status + (body ? ": " + body.slice(0, 300) : ""));
+  }
   return await res.json();
 }
 
