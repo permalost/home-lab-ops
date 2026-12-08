@@ -12,11 +12,21 @@ spec:
     matchLabels:
       app.kubernetes.io/name: hermes-snotra
   ingress:
-    # Only pods in this namespace (the API also needs its bearer key). Paperclip
-    # reaches the API server through its own agent config, not ingress here.
+    # Pods in this namespace (the API also needs its bearer key) ...
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: hermes-agents
+    # ... and Paperclip: the hermes_gateway adapter POSTs run payloads to the API
+    # server (adapterConfig.agentDefaultsPayload.apiBaseUrl, :8642) from the
+    # paperclip namespace. Verified 2026-12-08: without this rule the connection
+    # times out from the paperclip pod (Cilium drops it before DNS even matters).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            k8s:app: paperclip
+      toPorts:
+        - ports:
+            - {port: "8642", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
