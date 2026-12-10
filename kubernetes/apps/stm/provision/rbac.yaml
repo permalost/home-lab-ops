@@ -1,0 +1,37 @@
+# What the provisioning Job may do to the Kubernetes API: create (RBAC cannot scope create by
+# name), read and patch the one Secret that holds the bridge keys, and patch the one Deployment
+# it restarts. Flux does not manage that Secret, so it is never overwritten or pruned.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stm-provision
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: stm-provision
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [stm-bridge-keys]
+    verbs: [get, patch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [stm-hermes]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: stm-provision
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: stm-provision
+subjects:
+  - kind: ServiceAccount
+    name: stm-provision

@@ -1,0 +1,62 @@
+# Provisions S.T.M. in Paperclip: first-admin claim, company, projects, the four hires, bridge
+# keys. Idempotent: safe to re-run (delete the Job or change its inputs and Flux recreates it).
+# No secret value is in this spec: only Secret references.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: stm-provision
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
+    ignore-check.kube-linter.io/env-value-from: "stm-board and stm-hermes-keys are created by ESO at runtime"
+    ignore-check.kube-linter.io/service-account: "stm-provision is the dedicated ServiceAccount"
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels: {app: stm-provision, app.kubernetes.io/name: stm-provision}
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: stm-provision
+      # The one pod here that talks to the Kubernetes API (RBAC in rbac.yaml).
+      automountServiceAccountToken: true
+      enableServiceLinks: true  # KUBERNETES_SERVICE_HOST/PORT; no Service named like a variable here
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 10000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: provision
+          # The Hermes image, for its python (standard library only); same pin as the gateway.
+          image: hermes
+          command: ["/opt/hermes/.venv/bin/python", "-B", "/stm/script/provision.py"]
+          env:
+            - {name: PAPERCLIP_URL, value: "http://paperclip:3100"}
+            - name: STM_BOARD_EMAIL
+              valueFrom: {secretKeyRef: {name: stm-board, key: BOARD_EMAIL}}
+            - name: STM_BOARD_PASSWORD
+              valueFrom: {secretKeyRef: {name: stm-board, key: BOARD_PASSWORD}}
+            - name: HERMES_API_KEY_SNOTRA
+              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_SNOTRA}}
+            - name: HERMES_API_KEY_BROKKR
+              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_BROKKR}}
+            - name: HERMES_API_KEY_EITRI
+              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_EITRI}}
+            - name: HERMES_API_KEY_FORSETI
+              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_FORSETI}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: script, mountPath: /stm/script, readOnly: true}
+            - {name: role-text, mountPath: /stm/role-text, readOnly: true}
+      volumes:
+        - name: script
+          configMap: {name: stm-provision-script}
+        - name: role-text
+          configMap: {name: stm-role-text}

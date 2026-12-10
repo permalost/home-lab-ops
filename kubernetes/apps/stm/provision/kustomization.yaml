@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: stm
+# Applied by its own Flux Kustomization (stm-provision), after the app is up and its secrets exist.
+resources:
+  - rbac.yaml
+  - network-policy.yaml
+  - job.yaml
+images:
+  - name: hermes
+    newName: nousresearch/hermes-agent
+    newTag: v1.0.0
+    digest: sha256:0e964bd757f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
+configMapGenerator:
+  # Copied from the local-only ~/code/stm repo (branch rehearsal): stm/pc.py, stm/provision.py
+  # (ported) and paperclip/role-text/. See ../README.md "Recipe source".
+  - name: stm-provision-script
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - script/pc.py
+      - script/provision.py
+  - name: stm-role-text
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - snotra.md=role-text/snotra.md
+      - brokkr.md=role-text/brokkr.md
+      - eitri.md=role-text/eitri.md
+      - forseti.md=role-text/forseti.md
