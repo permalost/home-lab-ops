@@ -1,0 +1,46 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: stm
+resources:
+  - namespace.yaml
+  - externalsecret.yaml
+  - database.yaml
+  - objectstore.yaml
+  - pvc.yaml
+  - service.yaml
+  - httproute.yaml
+  - paperclip-deployment.yaml
+  - hermes-deployment.yaml
+  - network-policy.yaml
+images:
+  - name: paperclip
+    newName: ghcr.io/paperclipai/paperclip
+    newTag: 2026.1207.0
+    digest: sha256:587d4519df5ddeb56b1f23f69692211f959b6ce7ed64dab8c91e8bec89d114f2
+  - name: hermes
+    newName: nousresearch/hermes-agent
+    newTag: v1.0.0
+    digest: sha256:0e964bd757f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
+  - name: loopback
+    newName: alpine/socat
+    newTag: 1.8.0.3
+    digest: sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
+configMapGenerator:
+  - name: paperclip-config
+    files:
+      - config.json
+  # Copied from the local-only ~/code/stm repo (branch rehearsal); see README.md "Recipe source".
+  # seed.py is the cluster version of that repo's hermes/seed.py. Scripts and souls are not
+  # Flux-substituted: they are not templates.
+  - name: stm-hermes-recipe
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - seed.py=hermes/seed.py
+      - snotra.md=hermes/souls/snotra.md
+      - brokkr.md=hermes/souls/brokkr.md
+      - eitri.md=hermes/souls/eitri.md
+      - forseti.md=hermes/souls/forseti.md
+      - bridge-plugin.py=hermes/bridge-plugin/__init__.py
+      - bridge-plugin.yaml=hermes/bridge-plugin/plugin.yaml

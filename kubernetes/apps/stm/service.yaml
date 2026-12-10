@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: paperclip
+  labels: {app: paperclip}
+spec:
+  selector:
+    app: paperclip
+  ports:
+    - name: http
+      port: 3100
+      targetPort: http
+---
+# Named stm-hermes, not hermes: a Service called "hermes" injects HERMES_PORT and
+# HERMES_SERVICE_* into pods that have service links on, and Hermes reads HERMES_* variables.
+apiVersion: v1
+kind: Service
+metadata:
+  name: stm-hermes
+  labels: {app: stm-hermes}
+spec:
+  selector:
+    app: stm-hermes
+  ports:
+    - name: api
+      port: 8642
+      targetPort: api

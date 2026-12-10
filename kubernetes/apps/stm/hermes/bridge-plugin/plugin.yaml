@@ -1,0 +1,3 @@
+name: paperclip-bridge
+version: 0.1.0
+description: "Read, comment on, set the status of and file sub-tasks of Paperclip issues, with the profile's own task-bridge key."

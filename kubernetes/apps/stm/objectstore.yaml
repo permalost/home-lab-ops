@@ -1,0 +1,41 @@
+# Same bucket and endpoint as the other CNPG clusters; the server name (the Cluster name,
+# stm-db) keeps the backups apart. Credentials: ExternalSecret rustfs-credentials.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: rustfs-store
+spec:
+  configuration:
+    destinationPath: s3://orion-cnpg/
+    endpointURL: http://rustfs.storage-system.svc:9000
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        name: rustfs-credentials
+        key: access-key
+      secretAccessKey:
+        name: rustfs-credentials
+        key: secret-key
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  retentionPolicy: 14d
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: daily-backup
+spec:
+  # 10:45 UTC, 15 minutes after the W.D.O. cluster (robfig/cron v1, UTC only).
+  schedule: "0 45 10 * * *"
+  immediate: true
+  backupOwnerReference: cluster
+  target: primary
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: rustfs-store
+  cluster:
+    name: stm-db
