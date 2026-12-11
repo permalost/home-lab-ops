@@ -26,12 +26,24 @@ class ApiError(Exception):
         self.status, self.body = status, body
 
 
+class InternalOriginPolicy(http.cookiejar.DefaultCookiePolicy):
+    """Send Secure cookies over the plain-http internal origin.
+
+    Paperclip is configured with an https public URL, so Better Auth marks its session cookie
+    `Secure` (and `__Secure-` prefixed). This client reaches Paperclip over the cluster-internal
+    http origin, where the default policy would withhold that cookie and the claim would 401.
+    """
+
+    def return_ok_secure(self, cookie, request):
+        return True
+
+
 class Board:
     def __init__(self, base: str | None = None, password: str | None = None):
         self.base = (base or os.environ.get("PAPERCLIP_URL", "http://paperclip:3100")).rstrip("/")
         self.email = os.environ[f"{BOARD_ROLE}-EMAIL"]
         self.password = password or os.environ[f"{BOARD_ROLE}-PASSWORD"]
-        self.jar = http.cookiejar.CookieJar()
+        self.jar = http.cookiejar.CookieJar(policy=InternalOriginPolicy())
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
 
     def raw(self, method: str, path: str, body=None, headers=None, bearer: str | None = None):

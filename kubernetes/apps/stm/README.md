@@ -69,6 +69,11 @@ creates that Secret on first use; Flux does not manage it, so it is never overwr
    `kubectl -n stm logs job/stm-provision` (never contains a key).
 4. Sign in at `stm.${domain}` with the board email and password from step 1.
 
+A finished or failed Job re-runs by itself when `pc.py`, `provision.py` or the roster change: `stm-provision-script` and
+`stm-job-roster` get a new hash-suffixed name, the Job's volumes point at it, and the Job carries
+`kustomize.toolkit.fluxcd.io/force: enabled`, so Flux deletes and recreates it (a Job's pod template is immutable). If
+nothing changed and it still must run again, delete it by hand (next paragraph).
+
 Re-running is safe: delete `job/stm-provision` and Flux recreates it; it reports `exists` for what is there and
 refreshes each agent's adapter config (Hermes key, instructions). Rotating only a Hermes key: edit it in Bitwarden,
 wait for ESO to sync (or annotate the ExternalSecret to force it), re-run the Job (it writes the new key into the
@@ -142,7 +147,7 @@ the first real tests of judgment. Read-only; run from a Paperclip issue assigned
 `provision/script/pc.py` are copies of files in `~/code/stm`, **branch `roles`, commit `5f9fd7a`** (`roles.yaml`,
 `roles/<role-id>/`, `personas/<holder>/`, `stm/roles.py`, `stm/miniyaml.py`, `hermes/plugins/paperclip-bridge/`,
 `stm/pc.py`). Differences from the originals, all small: `roles.py` imports `miniyaml` from its own directory and reads the
-flat ConfigMap keys; `pc.py` imports `roles` from its own directory and uses port 3100. `hermes/seed.py` and
+flat ConfigMap keys; `pc.py` imports `roles` from its own directory and uses port 3100. `pc.py` also carries the `InternalOriginPolicy` cookie fix (Better Auth marks the session cookie `Secure` under an https public URL, and the Job talks plain http); port it back to `~/code/stm` branch `fix-secure-cookie`. `hermes/seed.py` and
 `provision/script/provision.py` are cluster ports of that repo's `hermes/seed.py` and `stm/provision.py`, so they will not
 diff cleanly (Secret files instead of `.env`, the Spark endpoint, bridge keys through `stm-bridge-keys`, holder re-point and
 memory reset done by the Job and seed instead of a hand-over task). The spare holder persona that the local
