@@ -1,0 +1,26 @@
+# Bitwarden Secrets Manager project "Paperclip - S.T.M.": the 11 stm-* secrets. Same machine account
+# token as bitwarden-orion (eso-orion), which needs Can read on this project.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: bitwarden-stm
+spec:
+  provider:
+    bitwardensecretsmanager:
+      # Bitwarden cloud, US region.
+      apiURL: https://api.bitwarden.com
+      identityURL: https://identity.bitwarden.com
+      bitwardenServerSDKURL: https://bitwarden-sdk-server.external-secrets.svc.cluster.local:9998
+      auth:
+        secretRef:
+          credentials:
+            name: bitwarden-orion-token
+            key: token
+            namespace: external-secrets
+      organizationID: 1982cd6d-2eb7-43b4-b5d3-b4ed01398b5f
+      projectID: cc502a6b-71b6-4b39-94be-b51d0127c687
+      caProvider:
+        type: Secret
+        name: bitwarden-tls-certs
+        key: ca.crt
+        namespace: external-secrets
