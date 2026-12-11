@@ -34,8 +34,8 @@ the public host, plus `paperclip` so the gateway and the Job can call it by Serv
 
 ## Secrets to create
 
-All in Bitwarden Secrets Manager, project **orion-apps** (NOT the personal vault), name exactly as written.
-ESO (`ClusterSecretStore/bitwarden-orion`) copies them in; nothing secret is in git. Generate long random
+All in Bitwarden Secrets Manager, project **Paperclip - S.T.M.** (NOT the personal vault, and NOT orion-apps), name exactly as written.
+ESO (`ClusterSecretStore/bitwarden-stm`) copies them in; nothing secret is in git. Generate long random
 values (32+ characters; Hermes refuses keys under 16 characters or placeholders), all different:
 
 | Bitwarden secret name | Used for |

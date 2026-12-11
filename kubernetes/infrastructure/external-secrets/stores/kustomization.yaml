@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - store-bitwarden-orion.yaml
   - store-bitwarden-paperclip.yaml
+  - store-bitwarden-stm.yaml
   - eso-orion.sops.yaml
   - eso-paperclip.sops.yaml
 # The machine-account token Secrets are appended here by
