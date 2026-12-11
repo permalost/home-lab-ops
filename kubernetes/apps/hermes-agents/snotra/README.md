@@ -28,6 +28,12 @@ pinned SHA, no cluster credentials, egress allowlist).
   `windows/`. Uses the OAuth usage endpoint directly with the pod-token credential
   (verified 2026-12-05); `FLEET_VAULT_TOKEN` is a Forgejo token scoped to
   `wdo/fleet-vault` write. Codex/ChatGPT capture is NEEDS_VALIDATION.
+  **Suspended since 2026-12-10** (`suspend: true`): the endpoint requires the `user:profile`
+  scope. A `claude setup-token` credential was rejected with 403 for lacking it, and the earlier
+  credentials that worked were later rejected as revoked (401), cause not confirmed. To resume,
+  get a credential that holds that scope and stays valid (for example a full OAuth login that
+  the pod refreshes itself), store it as `snotra-CLAUDE_CODE_OAUTH_TOKEN`, remove `suspend`, and
+  check two consecutive runs succeed. The ESO key and the script stay in place.
 - **Egress**: model endpoints, in-cluster Forgejo (git-sync + the agent's own git
   writes to the fleet vault), Paperclip :3100 (bridge write-back), and public
   web. No cluster API, no NAS, no UniFi.

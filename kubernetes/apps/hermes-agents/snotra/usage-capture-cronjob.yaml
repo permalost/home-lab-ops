@@ -23,6 +23,11 @@ metadata:
       Hourly Claude /usage snapshot to wdo/fleet-vault windows/ (model-free; Snotra
       spec window-ledger plumbing, created 2026-12-05).
 spec:
+  # SUSPENDED (2026-12-10). The usage endpoint needs the user:profile OAuth scope. A token
+  # from `claude setup-token` was refused with 403 for lacking it, and the credentials that did
+  # work earlier were later rejected as revoked (401). Until there is a credential that holds
+  # that scope and stays valid, every run fails. See the "Usage capture" note in README.md.
+  suspend: true
   # Off the :00/:30 marks (house rule); hourly is enough for 5h/7d windows.
   schedule: "17 * * * *"
   timeZone: America/Boise
