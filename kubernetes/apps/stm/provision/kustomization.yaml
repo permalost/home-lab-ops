@@ -12,8 +12,9 @@ images:
     newTag: v1.0.0
     digest: sha256:0e964bd757f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
 configMapGenerator:
-  # Copied from the local-only ~/code/stm repo (branch rehearsal): stm/pc.py, stm/provision.py
-  # (ported) and paperclip/role-text/. See ../README.md "Recipe source".
+  # Copied from the local-only ~/code/stm repo (branch roles): stm/pc.py, stm/roles.py,
+  # stm/miniyaml.py, stm/provision.py (ported) and roles.yaml with its roles/ and personas/.
+  # See ../README.md "Recipe source".
   - name: stm-provision-script
     options:
       annotations:
@@ -21,12 +22,25 @@ configMapGenerator:
     files:
       - script/pc.py
       - script/provision.py
-  - name: stm-role-text
+      - roles.py=../lib/roles.py
+      - miniyaml.py=../lib/miniyaml.py
+  # The same files as ConfigMap stm-roster in the stm Kustomization (a changed roster changes this
+  # ConfigMap's name, which recreates the Job). Name kept apart so each Flux Kustomization owns its own.
+  - name: stm-job-roster
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
-      - snotra.md=role-text/snotra.md
-      - brokkr.md=role-text/brokkr.md
-      - eitri.md=role-text/eitri.md
-      - forseti.md=role-text/forseti.md
+      - roles.yaml=../roster/roles.yaml
+      - roles.stm-ceo.charter.md=../roster/roles/stm-ceo/charter.md
+      - roles.stm-ceo.role-text.md=../roster/roles/stm-ceo/role-text.md
+      - roles.stm-dev-lead.charter.md=../roster/roles/stm-dev-lead/charter.md
+      - roles.stm-dev-lead.role-text.md=../roster/roles/stm-dev-lead/role-text.md
+      - roles.stm-dev-eng.charter.md=../roster/roles/stm-dev-eng/charter.md
+      - roles.stm-dev-eng.role-text.md=../roster/roles/stm-dev-eng/role-text.md
+      - roles.stm-dev-reviewer.charter.md=../roster/roles/stm-dev-reviewer/charter.md
+      - roles.stm-dev-reviewer.role-text.md=../roster/roles/stm-dev-reviewer/role-text.md
+      - personas.snotra.persona.md=../roster/personas/snotra/persona.md
+      - personas.brokkr.persona.md=../roster/personas/brokkr/persona.md
+      - personas.eitri.persona.md=../roster/personas/eitri/persona.md
+      - personas.forseti.persona.md=../roster/personas/forseti/persona.md

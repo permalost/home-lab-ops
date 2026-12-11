@@ -1,5 +1,6 @@
-# Provisions S.T.M. in Paperclip: first-admin claim, company, projects, the four hires, bridge
-# keys. Idempotent: safe to re-run (delete the Job or change its inputs and Flux recreates it).
+# Provisions S.T.M. in Paperclip from roles.yaml: first-admin claim, company, projects, one hire per
+# role, bridge keys; re-points an agent whose holder changed. Idempotent: safe to re-run (delete the
+# Job or change its inputs, such as the roster, and Flux recreates it).
 # No secret value is in this spec: only Secret references.
 apiVersion: batch/v1
 kind: Job
@@ -7,7 +8,7 @@ metadata:
   name: stm-provision
   annotations:
     kustomize.toolkit.fluxcd.io/force: enabled
-    ignore-check.kube-linter.io/env-value-from: "stm-board and stm-hermes-keys are created by ESO at runtime"
+    ignore-check.kube-linter.io/env-value-from: "stm-board and stm-hermes-keys are created by ESO at runtime; their keys are the secret names (stm-board-EMAIL, <role-id>-HERMES_API_KEY)"
     ignore-check.kube-linter.io/service-account: "stm-provision is the dedicated ServiceAccount"
 spec:
   backoffLimit: 6
@@ -33,18 +34,12 @@ spec:
           command: ["/opt/hermes/.venv/bin/python", "-B", "/stm/script/provision.py"]
           env:
             - {name: PAPERCLIP_URL, value: "http://paperclip:3100"}
-            - name: STM_BOARD_EMAIL
-              valueFrom: {secretKeyRef: {name: stm-board, key: BOARD_EMAIL}}
-            - name: STM_BOARD_PASSWORD
-              valueFrom: {secretKeyRef: {name: stm-board, key: BOARD_PASSWORD}}
-            - name: HERMES_API_KEY_SNOTRA
-              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_SNOTRA}}
-            - name: HERMES_API_KEY_BROKKR
-              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_BROKKR}}
-            - name: HERMES_API_KEY_EITRI
-              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_EITRI}}
-            - name: HERMES_API_KEY_FORSETI
-              valueFrom: {secretKeyRef: {name: stm-hermes-keys, key: HERMES_API_KEY_FORSETI}}
+            - {name: STM_ROOT, value: /stm/roster}
+          # Every key is read by its own name (stm-board-EMAIL, <role-id>-HERMES_API_KEY), so the roles
+          # are not listed here; roles.yaml decides which are used. Hyphens are valid in env names.
+          envFrom:
+            - secretRef: {name: stm-board}
+            - secretRef: {name: stm-hermes-keys}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -54,9 +49,9 @@ spec:
             limits: {memory: 256Mi}
           volumeMounts:
             - {name: script, mountPath: /stm/script, readOnly: true}
-            - {name: role-text, mountPath: /stm/role-text, readOnly: true}
+            - {name: roster, mountPath: /stm/roster, readOnly: true}
       volumes:
         - name: script
           configMap: {name: stm-provision-script}
-        - name: role-text
-          configMap: {name: stm-role-text}
+        - name: roster
+          configMap: {name: stm-job-roster}

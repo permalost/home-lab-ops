@@ -1,15 +1,27 @@
 """Create the S.T.M. company in Paperclip and hire its agents through the API.
 
-Cluster port of stm/provision.py in the local stm repo (branch rehearsal). Idempotent: run it
-again and it reports what exists. Hires with POST /agent-hires (not the New Agent form), waits
-for lifecycle `ready`, then creates one task-bridge key per agent, limited to its projects.
+Cluster port of stm/provision.py in the local stm repo (branch roles, commit 5f9fd7a). Everything
+about who is hired comes from roles.yaml (roles.py); no role or holder name is written here.
+Idempotent: run it again and it reports what exists. Hires with POST /agent-hires (not the New
+Agent form), waits for lifecycle `ready`, then creates one task-bridge key per agent, limited to
+its departments (Paperclip projects).
 
-Paperclip shows a key once, so each key is stored in Secret stm-bridge-keys (created here on
-first use; the only Secret this Job's ServiceAccount may read or change). When keys changed, the Job restarts the gateway so its
-seed init container copies them into the profiles. No key or password is ever printed.
+In Paperclip the agent's `name` is the holder's display name and its `title` the readable label.
+The role id is the machine handle: it is the profile id in the adapter's `apiBaseUrl`, which maps
+an agent back to its role even after a rename.
+
+Cluster differences from the rehearsal:
+- Paperclip shows a key once, so each bridge key is stored in Secret stm-bridge-keys as
+  `<role-id>-BRIDGE_KEY` (created here on first use; the only Secret this Job's ServiceAccount may
+  read or change). When keys changed, the Job restarts the gateway so its seed init container
+  copies them into the profiles. No key or password is ever printed.
+- An existing agent whose holder changed in roles.yaml is re-pointed (what the rehearsal's
+  `task handover` does in its apply phase): same agent record, new name, title, instructions and
+  Hermes key, runtime session reset, bridge key revoked and replaced.
 
 Everything secret comes from the environment (Secret references in the Job spec).
 """
+import base64
 import json
 import os
 import ssl
@@ -20,10 +32,11 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import roles  # noqa: E402
 from pc import ApiError, Board  # noqa: E402
 
-COMPANY = "S.T.M."
-ROLE_TEXT = Path("/stm/role-text")
+ROSTER = roles.load()
+COMPANY = ROSTER.company["name"]
 NAMESPACE = os.environ.get("STM_NAMESPACE", "stm")
 BRIDGE_SECRET = "stm-bridge-keys"
 GATEWAY_DEPLOYMENT = "stm-hermes"
@@ -33,26 +46,15 @@ GATEWAY = "http://127.0.0.1:8642"
 PAPERCLIP_FOR_HERMES = "http://paperclip:3100"
 SA = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 
-# name, Paperclip role, title, reports to, projects the bridge key may touch
-AGENTS = [
-    ("snotra", "ceo", "Chief orchestrator", None, ["office", "ivaldi"]),
-    ("brokkr", "cto", "Lead, Ivaldi software division", "snotra", ["ivaldi"]),
-    ("eitri", "engineer", "Builder, Ivaldi software division", "brokkr", ["ivaldi"]),
-    ("forseti", "qa", "Reviewer, Ivaldi software division", "brokkr", ["ivaldi"]),
-]
-PROJECTS = {"ivaldi": ("Ivaldi", "Software division: Brokkr (lead), Eitri (builder), Forseti (reviewer)."),
-            "office": ("Office of the CEO", "Work routed by Snotra."),
-            "elsewhere": ("Elsewhere", "A project no agent key covers. Used to check the key's boundary.")}
 
-
-def adapter_config(name: str) -> dict:
+def adapter_config(role_id: str) -> dict:
     return {
-        "apiBaseUrl": f"{GATEWAY}/p/{name}",
-        "apiKey": os.environ[f"HERMES_API_KEY_{name.upper()}"],
+        "apiBaseUrl": f"{GATEWAY}/p/{role_id}",
+        "apiKey": os.environ[f"{role_id}-HERMES_API_KEY"],
         "paperclipApiUrl": PAPERCLIP_FOR_HERMES,
         "sessionKeyStrategy": "issue",
         "timeoutSec": 300,
-        "instructions": (ROLE_TEXT / f"{name}.md").read_text(),
+        "instructions": roles.compose_role_text(ROSTER, role_id),
     }
 
 
@@ -75,7 +77,6 @@ def kube(method: str, path: str, body: dict | None = None, content_type: str = "
 
 
 def stored_keys() -> dict[str, str]:
-    import base64
     path = f"/api/v1/namespaces/{NAMESPACE}/secrets/{BRIDGE_SECRET}"
     secret = kube("GET", path, missing_ok=True)
     return {k: base64.b64decode(v).decode() for k, v in ((secret or {}).get("data") or {}).items()}
@@ -116,49 +117,80 @@ def ensure_company(board: Board) -> str:
 
 
 def ensure_projects(board: Board, cid: str) -> dict[str, str]:
+    """Department id -> Paperclip project id (the project's name is the department's display name)."""
     existing = {p["name"]: p["id"] for p in board.call("GET", f"/api/companies/{cid}/projects")}
     ids = {}
-    for key, (name, description) in PROJECTS.items():
-        ids[key] = existing.get(name) or board.call(
-            "POST", f"/api/companies/{cid}/projects", {"name": name, "description": description})["id"]
+    for key, dept in ROSTER.departments.items():
+        ids[key] = existing.get(dept["name"]) or board.call(
+            "POST", f"/api/companies/{cid}/projects", {"name": dept["name"], "description": dept["description"]})["id"]
     return ids
 
 
-def agents_by_name(board: Board, cid: str) -> dict[str, dict]:
-    return {a["name"].lower(): a for a in board.call("GET", f"/api/companies/{cid}/agents")
-            if a["status"] != "terminated"}
+def role_of(agent: dict) -> str | None:
+    """The role id of an agent: the profile id its adapter points at (survives a rename)."""
+    base = (agent.get("adapterConfig") or {}).get("apiBaseUrl", "")
+    return base.rstrip("/").rpartition("/p/")[2] or None
 
 
-def wait_ready(board: Board, cid: str, name: str, seconds: int = 300) -> dict:
+def agents_by_role(board: Board, cid: str) -> dict[str, dict]:
+    return {role_of(a): a for a in board.call("GET", f"/api/companies/{cid}/agents")
+            if a["status"] != "terminated" and role_of(a) in ROSTER.roles}
+
+
+def wait_ready(board: Board, cid: str, role_id: str, seconds: int = 300) -> dict:
     """Wait for lifecycle `ready`. A failed verification is retried once (a start-up race), then reported."""
     deadline = time.time() + seconds
     retried = False
     while time.time() < deadline:
-        agent = agents_by_name(board, cid)[name]
+        agent = agents_by_role(board, cid)[role_id]
         if agent["lifecycleState"] == "ready":
             return agent
         if agent["lifecycleError"]:
             if retried:
-                raise SystemExit(f"{name}: lifecycle {agent['lifecycleState']}: {agent['lifecycleError']}")
+                raise SystemExit(f"{role_id}: lifecycle {agent['lifecycleState']}: {agent['lifecycleError']}")
             board.call("POST", f"/api/agents/{agent['id']}/lifecycle/retry", {})
             retried = True
         time.sleep(2)
-    raise SystemExit(f"{name}: not ready after {seconds}s")
+    raise SystemExit(f"{role_id}: not ready after {seconds}s")
 
 
-def hire(board: Board, cid: str) -> dict[str, dict]:
-    have = agents_by_name(board, cid)
-    for name, role, title, reports_to, _ in AGENTS:
-        if name in have:
-            print(f"agent {name}: exists ({have[name]['lifecycleState']})")
+def repoint(board: Board, role: roles.Role, agent: dict) -> bool:
+    """Make an existing agent match roles.yaml. Returns True when the holder changed (name differs).
+
+    The adapter config (Hermes key, instructions) is always refreshed: the API may not return the
+    key, so a rotated key cannot be detected, only written. A holder change also resets the runtime
+    session; the caller replaces the bridge key.
+    """
+    changed_holder = agent["name"] != role.display_name
+    patch = {"title": role.title, "adapterConfig": {**agent["adapterConfig"], **adapter_config(role.id)}}
+    if changed_holder:
+        patch["name"] = role.display_name
+    board.call("PATCH", f"/api/agents/{agent['id']}", patch)
+    if changed_holder:
+        board.call("POST", f"/api/agents/{agent['id']}/runtime-state/reset-session", {})
+        print(f"agent {role.id}: same agent {agent['id']} re-pointed from {agent['name']} to {role.display_name}, "
+              "runtime session reset")
+    else:
+        print(f"agent {role.id}: exists as {agent['name']}, adapter config refreshed")
+    return changed_holder
+
+
+def hire(board: Board, cid: str) -> tuple[dict[str, dict], set[str]]:
+    """Hire the missing agents, re-point the existing ones. Returns the agents and the roles whose holder changed."""
+    have = agents_by_role(board, cid)
+    new_holder: set[str] = set()
+    for role in ROSTER.roles.values():
+        if role.id in have:
+            if repoint(board, role, have[role.id]):
+                new_holder.add(role.id)
             continue
-        body = {"name": name.capitalize(), "role": role, "title": title, "adapterType": "hermes_gateway",
-                "adapterConfig": adapter_config(name),
-                "reportsTo": agents_by_name(board, cid)[reports_to]["id"] if reports_to else None}
+        body = {"name": role.display_name, "role": role.paperclip_role, "title": role.title,
+                "adapterType": "hermes_gateway", "adapterConfig": adapter_config(role.id),
+                "reportsTo": agents_by_role(board, cid)[role.reports_to]["id"] if role.reports_to else None}
         agent = board.call("POST", f"/api/companies/{cid}/agent-hires", body)["agent"]
-        print(f"agent {name}: hired ({agent['id']}), lifecycle {agent['lifecycleState']}")
-        have = agents_by_name(board, cid)
-    return {name: wait_ready(board, cid, name) for name, *_ in AGENTS}
+        print(f"agent {role.id}: hired as {role.display_name} ({agent['id']}), lifecycle {agent['lifecycleState']}")
+        have = agents_by_role(board, cid)
+    return {rid: wait_ready(board, cid, rid) for rid in ROSTER.roles}, new_holder
 
 
 def environment_test(board: Board, cid: str, agent: dict) -> dict:
@@ -166,26 +198,29 @@ def environment_test(board: Board, cid: str, agent: dict) -> dict:
                       {"agentId": agent["id"], "adapterConfig": agent["adapterConfig"]})
 
 
-def bridge_keys(board: Board, cid: str, agents: dict[str, dict], projects: dict[str, str]) -> bool:
-    """Create the missing task-bridge keys and store them. Returns True when anything changed."""
+def bridge_keys(board: Board, cid: str, agents: dict[str, dict], projects: dict[str, str],
+                renew: set[str]) -> bool:
+    """Create the missing task-bridge keys (and replace those of `renew`) and store them.
+
+    Returns True when anything changed.
+    """
     held = stored_keys()
     changed = {}
-    for name, _, _, _, scope in AGENTS:
-        agent = agents[name]
+    for role_id, agent in agents.items():
         live = [k for k in board.call("GET", f"/api/agents/{agent['id']}/keys")
                 if k.get("name") == "task-bridge" and not k.get("revokedAt")]
-        field = f"PAPERCLIP_API_KEY_{name.upper()}"
-        if live and held.get(field):
-            print(f"bridge key {name}: exists")
+        field = f"{role_id}-BRIDGE_KEY"
+        if live and held.get(field) and role_id not in renew:
+            print(f"bridge key {role_id}: exists")
             continue
         for key in live:  # a key Paperclip holds but the Secret lost cannot be read back: replace it
             board.call("DELETE", f"/api/agents/{agent['id']}/keys/{key['id']}")
+        scope = ROSTER.scope(role_id)
         created = board.call("POST", f"/api/agents/{agent['id']}/keys", {
-            "name": "task-bridge",
-            "scope": {"kind": "task_bridge", "projectIds": [projects[p] for p in scope]}})
+            "name": "task-bridge", "scope": {"kind": "task_bridge", "projectIds": [projects[d] for d in scope]}})
         changed[field] = created["token"]
-        changed[f"PAPERCLIP_AGENT_ID_{name.upper()}"] = agent["id"]
-        print(f"bridge key {name}: created for projects {scope}")
+        changed[f"{role_id}-AGENT_ID"] = agent["id"]
+        print(f"bridge key {role_id}: created for departments {scope}")
     if changed:
         store_keys({**changed, "PAPERCLIP_COMPANY_ID": cid})  # one write, so a crash cannot split a key from its id
     elif held.get("PAPERCLIP_COMPANY_ID") != cid:
@@ -195,21 +230,25 @@ def bridge_keys(board: Board, cid: str, agents: dict[str, dict], projects: dict[
 
 
 def main() -> None:
-    board = Board(password=os.environ["STM_BOARD_PASSWORD"])
+    errors = roles.validate(ROSTER)
+    if errors:
+        raise SystemExit("roles.yaml is not valid:\n" + "\n".join(errors))
+    board = Board()
     wait_for_paperclip(board)
     board.sign_in()
     cid = ensure_company(board)
     print(f"company {COMPANY}: {cid}")
     projects = ensure_projects(board, cid)
-    agents = hire(board, cid)
-    for name, agent in agents.items():
-        print(f"agent {name}: environment test {environment_test(board, cid, agent)['status']}, "
+    agents, new_holder = hire(board, cid)
+    for role_id, agent in agents.items():
+        print(f"agent {role_id}: environment test {environment_test(board, cid, agent)['status']}, "
               f"lifecycle {agent['lifecycleState']}")
-    ivaldi = board.call("GET", f"/api/projects/{projects['ivaldi']}")
-    if ivaldi.get("leadAgentId") != agents["brokkr"]["id"]:
-        board.call("PATCH", f"/api/projects/{projects['ivaldi']}", {"leadAgentId": agents["brokkr"]["id"]})
-        print("project Ivaldi: lead set to brokkr")
-    if bridge_keys(board, cid, agents, projects):
+    for dept_id, dept in ROSTER.departments.items():
+        lead = dept.get("lead")
+        if lead and board.call("GET", f"/api/projects/{projects[dept_id]}").get("leadAgentId") != agents[lead]["id"]:
+            board.call("PATCH", f"/api/projects/{projects[dept_id]}", {"leadAgentId": agents[lead]["id"]})
+            print(f"project {dept['name']}: lead set to {lead}")
+    if bridge_keys(board, cid, agents, projects, new_holder):
         restart_gateway()
         print("gateway restart requested so the profiles pick up the bridge keys")
 

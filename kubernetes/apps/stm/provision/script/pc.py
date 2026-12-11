@@ -9,9 +9,14 @@ import http.cookiejar
 import json
 import os
 import urllib.error
+import sys
 import urllib.request
+from pathlib import Path
 
-BOARD_EMAIL = os.environ["STM_BOARD_EMAIL"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import roles  # noqa: E402
+
+BOARD_ROLE = roles.load().company["board_role"]  # the human board login role
 BOARD_NAME = "STM Board"
 
 
@@ -24,7 +29,8 @@ class ApiError(Exception):
 class Board:
     def __init__(self, base: str | None = None, password: str | None = None):
         self.base = (base or os.environ.get("PAPERCLIP_URL", "http://paperclip:3100")).rstrip("/")
-        self.password = password or os.environ["STM_BOARD_PASSWORD"]
+        self.email = os.environ[f"{BOARD_ROLE}-EMAIL"]
+        self.password = password or os.environ[f"{BOARD_ROLE}-PASSWORD"]
         self.jar = http.cookiejar.CookieJar()
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
 
@@ -54,7 +60,7 @@ class Board:
 
     def sign_in(self) -> None:
         """Create the board user on first use, sign in, and claim the instance if unclaimed."""
-        creds = {"email": BOARD_EMAIL, "password": self.password}
+        creds = {"email": self.email, "password": self.password}
         status, _ = self.raw("POST", "/api/auth/sign-up/email", {**creds, "name": BOARD_NAME})
         self.call("POST", "/api/auth/sign-in/email", creds)
         health = self.call("GET", "/api/health")
