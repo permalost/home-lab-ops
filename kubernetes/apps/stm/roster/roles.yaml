@@ -34,7 +34,7 @@ roles:
       persona: snotra
       display_name: Snotra
     paperclip_role: ceo
-    title: CEO
+    title: Coordinator
     reports_to: null
     persona_file: personas/snotra/persona.md
   stm-dev-lead:
