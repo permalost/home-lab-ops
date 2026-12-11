@@ -20,7 +20,7 @@ images:
   - name: hermes
     newName: nousresearch/hermes-agent
     newTag: v1.0.0
-    digest: sha256:0e964bd757f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
+    digest: sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
   - name: loopback
     newName: alpine/socat
     newTag: 1.8.0.3
