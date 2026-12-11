@@ -1,0 +1,24 @@
+# Provisioning is a separate step so the app can come up (and its secrets be checked) before
+# the Job runs. It re-runs only when its inputs change
+# (script, roles.yaml, charters, personas), which is how a hand-over reaches Paperclip.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: stm-provision
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: stm
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./kubernetes/apps/stm/provision
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings

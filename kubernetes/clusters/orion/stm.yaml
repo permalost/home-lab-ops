@@ -1,0 +1,25 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: stm
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cilium
+    - name: gateway
+    - name: cnpg
+    - name: external-secrets-stores
+    - name: cluster-settings
+  interval: 1h
+  retryInterval: 1m
+  timeout: 15m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./kubernetes/apps/stm
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings

@@ -1,0 +1,81 @@
+# Paperclip: reachable from the Gateway (the UI route), the gateway pod (bridge write-back) and
+# the provisioning Job; reaches DNS, its database and the Hermes gateway (through the loopback
+# forwarder sidecar, which runs in this pod). Nothing else: no internet, no other namespace.
+# The W.D.O. Paperclip has no policy to copy; this one is stricter on purpose. Telemetry, update
+# checks and model calls are all off or live in the gateway.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: paperclip
+spec:
+  endpointSelector:
+    matchLabels:
+      app: paperclip
+  ingress:
+    # Gateway API traffic arrives as the ingress entity.
+    - fromEntities: [ingress]
+      toPorts:
+        - ports:
+            - {port: "3100", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels: {app: stm-hermes}
+        - matchLabels: {app: stm-provision}
+      toPorts:
+        - ports:
+            - {port: "3100", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+    - toEndpoints:
+        - matchLabels: {cnpg.io/cluster: stm-db}
+      toPorts:
+        - ports:
+            - {port: "5432", protocol: TCP}
+    - toEndpoints:
+        - matchLabels: {app: stm-hermes}
+      toPorts:
+        - ports:
+            - {port: "8642", protocol: TCP}
+---
+# The gateway: reachable only from Paperclip on the API port; it calls Paperclip back (bridge
+# tools), resolves DNS and talks to the Spark model endpoint. No internet, no Forgejo, no LAN.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: stm-hermes
+spec:
+  endpointSelector:
+    matchLabels:
+      app: stm-hermes
+  ingress:
+    - fromEndpoints:
+        - matchLabels: {app: paperclip}
+      toPorts:
+        - ports:
+            - {port: "8642", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+    # Model endpoint (a Service without a selector in external-endpoints).
+    - toServices:
+        - k8sService:
+            serviceName: main
+            namespace: external-endpoints
+      toPorts:
+        - ports:
+            - {port: "8888", protocol: TCP}
+    - toEndpoints:
+        - matchLabels: {app: paperclip}
+      toPorts:
+        - ports:
+            - {port: "3100", protocol: TCP}

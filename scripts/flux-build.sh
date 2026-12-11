@@ -180,6 +180,12 @@ for d in flat:
         objectstores.append(d)
     elif k == "Secret":
         secrets.append(d)
+    elif k == "ExternalSecret" and "external-secrets.io" in av:
+        # ESO creates the Secret at runtime; its target counts as present.
+        target = ((d.get("spec") or {}).get("target") or {}).get("name") or (d.get("metadata") or {}).get("name")
+        keys = {i.get("secretKey"): "from-external-secret" for i in ((d.get("spec") or {}).get("data") or [])}
+        secrets.append({"metadata": {"name": target, "namespace": (d.get("metadata") or {}).get("namespace") or ""},
+                        "stringData": keys})
 
 errors = []
 def ns(x):

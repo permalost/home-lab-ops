@@ -1,0 +1,27 @@
+# The Job reaches DNS, Paperclip's API and the Kubernetes API, nothing else.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: stm-provision
+spec:
+  endpointSelector:
+    matchLabels:
+      app: stm-provision
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+    - toEndpoints:
+        - matchLabels: {app: paperclip}
+      toPorts:
+        - ports:
+            - {port: "3100", protocol: TCP}
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+            - {port: "6443", protocol: TCP}

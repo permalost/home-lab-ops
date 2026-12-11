@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stm-hermes
+  labels: {app: stm-hermes, app.kubernetes.io/name: stm-hermes}
+  annotations:
+    ignore-check.kube-linter.io/run-as-non-root: "the Hermes image boots as root under s6 and drops to its own user"
+    ignore-check.kube-linter.io/no-read-only-root-fs: "s6 supervision state under /run needs a writable root filesystem"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: stm-hermes
+  template:
+    metadata:
+      labels: {app: stm-hermes, app.kubernetes.io/name: stm-hermes}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Writes the root profile and one profile per role into the PVC (see hermes/seed.py). Root
+        # so it can chown to the Hermes user; the capabilities are the three that needs, nothing else.
+        - name: seed
+          image: hermes
+          command: ["/opt/hermes/.venv/bin/python", "-B", "/stm/hermes/seed.py"]
+          env:
+            - {name: STM_ROOT, value: /stm/roster}
+            - {name: PAPERCLIP_API_URL, value: "http://paperclip:3100"}
+            - {name: STM_MODEL_BASE_URL, value: "http://main.external-endpoints.svc.cluster.local:8888/v1"}
+            - {name: STM_MODEL, value: GLM-5.3-Flash-EXL3}
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "FOWNER"]
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: home, mountPath: /opt/data}
+            - {name: recipe, mountPath: /stm/hermes, readOnly: true}
+            - {name: roster, mountPath: /stm/roster, readOnly: true}
+            - {name: keys, mountPath: /run/stm/keys, readOnly: true}
+            - {name: bridge, mountPath: /run/stm/bridge, readOnly: true}
+      containers:
+        - name: hermes
+          image: hermes
+          args: ["gateway", "run"]
+          ports:
+            - {name: api, containerPort: 8642}
+          # Root and a writable filesystem are kept: the image boots under s6, which writes its
+          # supervision state under /run and then drops privileges (same as apps/hermes-agents).
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: false
+            readOnlyRootFilesystem: false
+          # /health answers without a key; every other route checks the profile's own key.
+          readinessProbe:
+            httpGet: {path: /health, port: api}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: api}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts:
+            - {name: home, mountPath: /opt/data}
+      volumes:
+        - name: home
+          persistentVolumeClaim: {claimName: stm-hermes-home}
+        # Rebuilds the layout seed.py expects (plugins/paperclip-bridge/) from flat keys.
+        - name: recipe
+          configMap:
+            name: stm-hermes-recipe
+            items:
+              - {key: seed.py, path: seed.py}
+              - {key: roles.py, path: roles.py}
+              - {key: miniyaml.py, path: miniyaml.py}
+              - {key: bridge-plugin.py, path: plugins/paperclip-bridge/__init__.py}
+              - {key: bridge-plugin.yaml, path: plugins/paperclip-bridge/plugin.yaml}
+        - name: roster
+          configMap: {name: stm-roster}
+        - name: keys
+          secret: {secretName: stm-hermes-keys, defaultMode: 0444}
+        - name: bridge
+          secret: {secretName: stm-bridge-keys, optional: true, defaultMode: 0444}
