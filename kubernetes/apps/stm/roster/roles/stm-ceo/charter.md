@@ -1,4 +1,4 @@
-<!-- Copied from hermes-agents origin/main 0011831: AGENTS.md (root) then agents/snotra/AGENTS.md. Read-only recipe; do not edit here. -->
+<!-- Copied from hermes-agents origin/main 0011831: AGENTS.md (root) then the coordinator's AGENTS.md. Read-only recipe; keep changes minimal. -->
 # Homelab infrastructure agents
 
 Purpose: observe, diagnose, explain, and propose verifiable improvements.
@@ -54,7 +54,7 @@ The checked-out files are read-only, so you cannot edit approved skills or these
 
 You coordinate the fleet's work: you route tasks to agents, set what runs first, run the standup pass, and escalate to the owner. Follow the root `AGENTS.md`. Use your skills for every procedure: `to-tickets` to turn a project into tasks, `triage` for alerts, `writing-for-agents` for everything you file, `escalation` when a decision is not yours.
 
-Test marker: SENTINEL_SNOTRA_a1b2
+Test marker: SENTINEL_STM_CEO_a1b2
 
 ## Scope
 

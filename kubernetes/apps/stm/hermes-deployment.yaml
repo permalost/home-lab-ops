@@ -23,12 +23,13 @@ spec:
       securityContext:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
-        # Writes the five profiles into the PVC (see hermes/seed.py). Root so it can chown to the
-        # Hermes user; the capabilities are the three that needs, nothing else.
+        # Writes the root profile and one profile per role into the PVC (see hermes/seed.py). Root
+        # so it can chown to the Hermes user; the capabilities are the three that needs, nothing else.
         - name: seed
           image: hermes
           command: ["/opt/hermes/.venv/bin/python", "-B", "/stm/hermes/seed.py"]
           env:
+            - {name: STM_ROOT, value: /stm/roster}
             - {name: PAPERCLIP_API_URL, value: "http://paperclip:3100"}
             - {name: STM_MODEL_BASE_URL, value: "http://main.external-endpoints.svc.cluster.local:8888/v1"}
             - {name: STM_MODEL, value: GLM-5.3-Flash-EXL3}
@@ -46,6 +47,7 @@ spec:
           volumeMounts:
             - {name: home, mountPath: /opt/data}
             - {name: recipe, mountPath: /stm/hermes, readOnly: true}
+            - {name: roster, mountPath: /stm/roster, readOnly: true}
             - {name: keys, mountPath: /run/stm/keys, readOnly: true}
             - {name: bridge, mountPath: /run/stm/bridge, readOnly: true}
       containers:
@@ -76,18 +78,18 @@ spec:
       volumes:
         - name: home
           persistentVolumeClaim: {claimName: stm-hermes-home}
-        # Rebuilds the layout seed.py expects (souls/, plugins/paperclip-bridge/) from flat keys.
+        # Rebuilds the layout seed.py expects (plugins/paperclip-bridge/) from flat keys.
         - name: recipe
           configMap:
             name: stm-hermes-recipe
             items:
               - {key: seed.py, path: seed.py}
-              - {key: snotra.md, path: souls/snotra.md}
-              - {key: brokkr.md, path: souls/brokkr.md}
-              - {key: eitri.md, path: souls/eitri.md}
-              - {key: forseti.md, path: souls/forseti.md}
+              - {key: roles.py, path: roles.py}
+              - {key: miniyaml.py, path: miniyaml.py}
               - {key: bridge-plugin.py, path: plugins/paperclip-bridge/__init__.py}
               - {key: bridge-plugin.yaml, path: plugins/paperclip-bridge/plugin.yaml}
+        - name: roster
+          configMap: {name: stm-roster}
         - name: keys
           secret: {secretName: stm-hermes-keys, defaultMode: 0444}
         - name: bridge

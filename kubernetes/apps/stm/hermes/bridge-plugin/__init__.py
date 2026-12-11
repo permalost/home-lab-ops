@@ -2,7 +2,7 @@
 
 The profile has no terminal, file or browser tool, so it cannot call Paperclip by
 itself. These tools use the profile's own task-bridge key from its own `.env`
-(PAPERCLIP_API_URL, PAPERCLIP_API_KEY, and optionally PAPERCLIP_HOST). The key is read at call time, never put in
+(PAPERCLIP_API_URL, STM_ROLE_ID, the key named `<role-id>-BRIDGE_KEY`, and optionally PAPERCLIP_HOST). The key is read at call time, never put in
 a tool result, and a failure message never contains it. A task-bridge key is scoped
 by Paperclip to one project, so a call outside it is refused by Paperclip, not by us.
 """
@@ -31,7 +31,8 @@ def _env() -> dict[str, str]:
 
 def _call(method: str, path: str, body: dict | None = None, run_id: str = "") -> str:
     env = _env()
-    base, key = env.get("PAPERCLIP_API_URL", ""), env.get("PAPERCLIP_API_KEY", "")
+    role = env.get("STM_ROLE_ID", "")
+    base, key = env.get("PAPERCLIP_API_URL", ""), env.get(f"{role}-BRIDGE_KEY", "") if role else ""
     if not base or not key:
         return json.dumps({"error": "no Paperclip bridge key is configured for this profile"})
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}

@@ -1,0 +1,66 @@
+# The single source of truth for who does what at S.T.M. Keyed by ROLE id (stm-<...>).
+# Provisioning, the seed, the hand-over, the bridge plugin, the tests and the checks read this
+# file; no role or holder name is written anywhere else (task check enforces it).
+# A restricted YAML subset: block maps (2-space indent), block lists, [a, b] lists, scalars.
+company:
+  name: "S.T.M."
+  board_role: stm-board          # the human board login role; secrets stm-board-EMAIL, stm-board-PASSWORD
+  secrets:                       # company-wide: secret name is stm-<PURPOSE>
+    - BETTER_AUTH_SECRET
+    - PAPERCLIP_AGENT_JWT_SECRET
+    - RUSTFS_ACCESS_KEY
+    - RUSTFS_SECRET_KEY
+    - HERMES_ROOT_API_KEY
+
+departments:                     # Paperclip projects
+  stm-dev:
+    name: Ivaldi
+    description: "Software division: dev lead, dev engineer and dev reviewer."
+    lead: stm-dev-lead
+  stm-office:
+    name: Office of the CEO
+    description: Work routed by the CEO.
+    lead: null
+  stm-elsewhere:
+    name: Elsewhere
+    description: A project no agent key covers. Used to check the key boundary.
+    lead: null
+    agents: false
+
+roles:
+  stm-ceo:
+    department: stm-office
+    holder:
+      persona: snotra
+      display_name: Snotra
+    paperclip_role: ceo
+    title: CEO
+    reports_to: null
+    persona_file: personas/snotra/persona.md
+  stm-dev-lead:
+    department: stm-dev
+    holder:
+      persona: brokkr
+      display_name: Brokkr
+    paperclip_role: cto
+    title: Dev lead
+    reports_to: stm-ceo
+    persona_file: personas/brokkr/persona.md
+  stm-dev-eng:
+    department: stm-dev
+    holder:
+      persona: eitri
+      display_name: Eitri
+    paperclip_role: engineer
+    title: Dev engineer
+    reports_to: stm-dev-lead
+    persona_file: personas/eitri/persona.md
+  stm-dev-reviewer:
+    department: stm-dev
+    holder:
+      persona: forseti
+      display_name: Forseti
+    paperclip_role: qa
+    title: Dev reviewer
+    reports_to: stm-dev-lead
+    persona_file: personas/forseti/persona.md

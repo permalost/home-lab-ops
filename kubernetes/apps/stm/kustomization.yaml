@@ -29,18 +29,37 @@ configMapGenerator:
   - name: paperclip-config
     files:
       - config.json
-  # Copied from the local-only ~/code/stm repo (branch rehearsal); see README.md "Recipe source".
-  # seed.py is the cluster version of that repo's hermes/seed.py. Scripts and souls are not
-  # Flux-substituted: they are not templates.
+  # Copied from the local-only ~/code/stm repo (branch roles); see README.md "Recipe source".
+  # seed.py is the cluster version of that repo's hermes/seed.py, roles.py of stm/roles.py. Scripts
+  # and roster files are not Flux-substituted: they are not templates.
   - name: stm-hermes-recipe
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
       - seed.py=hermes/seed.py
-      - snotra.md=hermes/souls/snotra.md
-      - brokkr.md=hermes/souls/brokkr.md
-      - eitri.md=hermes/souls/eitri.md
-      - forseti.md=hermes/souls/forseti.md
+      - roles.py=lib/roles.py
+      - miniyaml.py=lib/miniyaml.py
       - bridge-plugin.py=hermes/bridge-plugin/__init__.py
       - bridge-plugin.yaml=hermes/bridge-plugin/plugin.yaml
+  # Who does what: roles.yaml, each role's charter and role text, each holder's persona. Flat keys:
+  # the repository path with "/" as "." (lib/roles.py reads them that way). A new role or holder
+  # is one line here. The provisioning Job builds the same ConfigMap from the same files.
+  - name: stm-roster
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - roles.yaml=roster/roles.yaml
+      - roles.stm-ceo.charter.md=roster/roles/stm-ceo/charter.md
+      - roles.stm-ceo.role-text.md=roster/roles/stm-ceo/role-text.md
+      - roles.stm-dev-lead.charter.md=roster/roles/stm-dev-lead/charter.md
+      - roles.stm-dev-lead.role-text.md=roster/roles/stm-dev-lead/role-text.md
+      - roles.stm-dev-eng.charter.md=roster/roles/stm-dev-eng/charter.md
+      - roles.stm-dev-eng.role-text.md=roster/roles/stm-dev-eng/role-text.md
+      - roles.stm-dev-reviewer.charter.md=roster/roles/stm-dev-reviewer/charter.md
+      - roles.stm-dev-reviewer.role-text.md=roster/roles/stm-dev-reviewer/role-text.md
+      - personas.snotra.persona.md=roster/personas/snotra/persona.md
+      - personas.brokkr.persona.md=roster/personas/brokkr/persona.md
+      - personas.eitri.persona.md=roster/personas/eitri/persona.md
+      - personas.forseti.persona.md=roster/personas/forseti/persona.md
