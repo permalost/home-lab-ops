@@ -62,7 +62,6 @@ kept from the decommissioned na cluster, pending migration.
 | godseye | Live flights, ships, satellites, earthquakes and CCTV on a 3D globe | yes |
 | grocy | Grocery & pantry inventory tracking | yes |
 | hermes-agents | Hermes agent deployments | yes |
-| hermes-dev | Hermes dev instance | yes |
 | hermes-hearth | Hermes Hearth | yes |
 | hermes-k8s-mcp | Hermes Kubernetes MCP | yes |
 | hermes-sage | Hermes Sage | yes |
