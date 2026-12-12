@@ -11,7 +11,7 @@ This page holds what the implementation needs: facts about the cluster, the plan
 
 | Fact | Where |
 |---|---|
-| Three Hermes instances: `hermes-hearth`, `hermes-sage`, `hermes-dev`. All run `nousresearch/hermes-agent:v0.23.5` (Hermes Agent v0.23.5), pinned by tag, not digest. | `kubernetes/apps/hermes-*/kustomization.yaml`, live pods |
+| Two Hermes instances: `hermes-hearth`, `hermes-sage` (`hermes-dev`, the Paperclip A/B developer agent, was retired and removed from the repo). Both run `nousresearch/hermes-agent:v0.23.5` (Hermes Agent v0.23.5), pinned by tag, not digest. | `kubernetes/apps/hermes-*/kustomization.yaml`, live pods |
 | Running image digest for that tag: `sha256:bc79a80fc9cb97521f4380c5d5b2ad88e2469e50fc1d5027339bbb42cc206854` (multi-arch index for v0.23.5). | live pod `imageID` |
 | Each instance is Kustomize on `webapp/base`, args `[gateway, run]`, data on a 5Gi RWO `rook-ceph-block` PVC at `/opt/data`. `HERMES_HOME` is `/opt/data` (set by the image). | `kubernetes/clusters/orion/hermes-*.yaml`, live pod |
 | The image declares root and boots under s6, then drops to `PUID`/`PGID`. Pod level: `runAsNonRoot: true`, `seccompProfile: RuntimeDefault` (from `webapp/base`). Container override: `allowPrivilegeEscalation: false`, `runAsNonRoot: false`, `readOnlyRootFilesystem: false`. | `kubernetes/apps/hermes-hearth/patches/deploy-security-context.yaml` and its comment |
@@ -19,8 +19,8 @@ This page holds what the implementation needs: facts about the cluster, the plan
 | One StorageClass, `rook-ceph-block`, `reclaimPolicy: Delete`. | live |
 | Hermes config is a generated ConfigMap mounted by `subPath`. Skills come from a second ConfigMap mounted as a directory at `skills.external_dirs`. | `kubernetes/apps/hermes-hearth/kustomization.yaml` |
 | `hermes-hearth` ships a TrueNAS skill whose helper can create snapshots (a write). The new TrueNAS agent must not reuse it as is; the recipe repo has a read-only version. | `kubernetes/apps/hermes-hearth/skills/truenas/` |
-| `hermes-dev` is the closest pattern for Paperclip: API on 8642 behind an HTTPS route, `approvals.mode: "off"`, minimal toolsets, one scoped credential. | `kubernetes/apps/hermes-dev/README.md` |
-| Paperclip `2026.1023.0` ships both Hermes adapters. `hermes_gateway` is a deprecated shim for `@paperclipai/hermes-paperclip-adapter` 0.3.1; the adapter type name stays `hermes_gateway`. Plain HTTP to a non-loopback host is refused, so use HTTPS. | Paperclip pod `/app/packages/adapters/`; `hermes-dev` README |
+| The retired `hermes-dev` was the closest pattern for Paperclip: API on 8642 behind an HTTPS route, `approvals.mode: "off"`, minimal toolsets, one scoped credential. | git history of `kubernetes/apps/hermes-dev/README.md` |
+| Paperclip `2026.1023.0` ships both Hermes adapters. `hermes_gateway` is a deprecated shim for `@paperclipai/hermes-paperclip-adapter` 0.3.1; the adapter type name stays `hermes_gateway`. Plain HTTP to a non-loopback host is refused, so use HTTPS. | Paperclip pod `/app/packages/adapters/`; git history of the retired `hermes-dev` README |
 | Flux: source, kustomize, helm and notification controllers only (no image automation). One `GitRepository`, `flux-system`, pointing at this repo on GitHub. Nothing points Flux at Forgejo. | live `flux-system` |
 | Secrets today: SOPS (age). External Secrets Operator is installed with two `ClusterSecretStore`s, but both report `InvalidProviderConfig` because their access tokens are not stored yet, so ESO is not usable until that is done. | `kubernetes/infrastructure/external-secrets/README.md`, live stores |
 | The Hermes image ships Python 3.13.5 with `websockets` 15.0.1 in `/opt/hermes/.venv`. | installed image |
@@ -32,7 +32,7 @@ Process note: read this repo from `origin/main` or the live cluster, not a long-
 
 ## Decisions
 
-1. **New pods beside the existing ones.** `hermes-hearth`, `hermes-sage` and `hermes-dev` are not changed. Retiring the TrueNAS and UniFi duties of `hermes-hearth` is a separate decision.
+1. **New pods beside the existing ones.** `hermes-hearth` and `hermes-sage` are not changed (`hermes-dev` was retired separately). Retiring the TrueNAS and UniFi duties of `hermes-hearth` is a separate decision.
 2. **One shared namespace, `hermes-agents`, isolation at pod level.** Per agent: its own Secret, ServiceAccount (token not mounted), PVC, and `PUID`/`PGID`. A pod mounts only its own Secret. Caveat: anyone with namespace-wide `get secrets` can read every agent's Secret. No agent gets that.
 3. **Read in place, no copies.** An init container checks out the recipe repo at a pinned commit SHA into an `emptyDir`. The Hermes container mounts it read-only. `terminal.cwd` points at the agent's directory, `skills.external_dirs` at its skill directories. Hermes gets no Git credentials. Only the PVC is writable (learned skills, memory, sessions).
 4. **`SOUL.md`**: Hermes reads it only from `$HERMES_HOME/SOUL.md`. Link it from there to the checkout; do not copy. Whether the link resolves is untested. Skip until there is an identity worth writing (Hermes seeds a default).
@@ -50,7 +50,7 @@ Process note: read this repo from `origin/main` or the live cluster, not a long-
 | `.../truenas/cronjob-check.yaml` | The scheduled check, see below. |
 | `.../truenas/secret.yaml` (SOPS) | `API_SERVER_KEY`; for each TrueNAS instance `TRUENAS_<ID>_URL` and `TRUENAS_<ID>_API_KEY` (`<ID>` is chosen here; the recipe handles any number); a read-only Forgejo token for the init container only. |
 | `.../truenas/network-policy.yaml` | `CiliumNetworkPolicy`: egress to DNS, the model endpoint, each TrueNAS instance, and Forgejo. Nothing else. |
-| `.../truenas/patches/deploy-security.yaml` | Same container override as `hermes-hearth`/`hermes-dev` (the image needs root for s6), plus `automountServiceAccountToken: false` and resource limits. |
+| `.../truenas/patches/deploy-security.yaml` | Same container override as `hermes-hearth` (and the retired `hermes-dev`; the image needs root for s6), plus `automountServiceAccountToken: false` and resource limits. |
 
 The recipe's `tn_ro.py` discovers instances from `TRUENAS_<ID>_URL`. One key per instance, never shared. The first slice can configure just one.
 
