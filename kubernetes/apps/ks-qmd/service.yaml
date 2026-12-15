@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ks-qmd
+  labels:
+    app: ks-qmd
+    app.kubernetes.io/name: ks-qmd
+spec:
+  # ClusterIP only. QMD's HTTP MCP server has no authentication (REF-0001 /
+  # ADR 0005), so it is deliberately NOT exposed through the Gateway; only pods
+  # in the namespaces the Cilium policy admits can reach it.
+  selector:
+    app: ks-qmd
+    app.kubernetes.io/name: ks-qmd
+  ports:
+    - port: 8181
+      targetPort: http
+      protocol: TCP
+      name: http

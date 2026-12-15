@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ks-qmd-refresh
+  labels:
+    app: ks-qmd
+    app.kubernetes.io/name: ks-qmd
+spec:
+  # Every 30 minutes; git-sync init containers keep the checkouts fresh on pod
+  # restart, this keeps the index fresh in between.
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: ks-qmd
+            app.kubernetes.io/name: ks-qmd
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: refresh
+              image: node:22-bookworm
+              command: ["sh", "-ec"]
+              args:
+                - |
+                  mkdir -p /data/cache /data/config
+                  export XDG_CACHE_HOME=/data/cache XDG_CONFIG_HOME=/data/config
+                  npx -y @tobilu/qmd@2.9.0 update
+                  npx -y @tobilu/qmd@2.9.0 embed
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 2Gi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: repos
+                  mountPath: /srv/repos
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: ks-qmd-data
+            - name: repos
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

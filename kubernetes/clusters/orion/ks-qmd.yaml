@@ -1,0 +1,29 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: ks-qmd
+  namespace: flux-system
+spec:
+  # Needs Forgejo (git-sync sources) and ESO (token), and cilium for the policy.
+  dependsOn:
+    - name: cilium
+    - name: forgejo
+    - name: external-secrets
+    - name: cluster-settings
+  interval: 30m
+  retryInterval: 1m
+  timeout: 5m
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./kubernetes/apps/ks-qmd
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-settings

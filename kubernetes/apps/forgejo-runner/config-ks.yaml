@@ -1,0 +1,14 @@
+# Identical to the wdo runner's config: jobs run in node:22-bookworm, no
+# privileged job containers, dind socket automounted for image builds.
+log:
+  level: info
+runner:
+  file: /data/.runner
+  capacity: 1
+  timeout: 3h
+  labels:
+    - ubuntu-latest:docker://node:22-bookworm
+    - docker:docker://node:22-bookworm
+container:
+  docker_host: automount
+  privileged: false

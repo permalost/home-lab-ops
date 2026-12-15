@@ -1,0 +1,24 @@
+# Registration token for the `ks` organization's runner (not the `wdo` one).
+# Mint with: task forgejo:runner-token-ks
+apiVersion: v1
+kind: Secret
+metadata:
+    name: runner-registration-ks
+type: Opaque
+stringData:
+    token: ENC[AES256_GCM,data:e+5VNZ1uMmbiORIQlU3cUA==,iv:BYODXMxptvJBB2L7oPKizPi6EkY0bAyeXP1Styeqeyo=,tag:+5YubuDSevNWxI/ALQNr/g==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAxZ1A3Q21IZUFaS2J0VzZJ
+            ZGJ3YS9oZUJJMFBKN1dLZjhRcjZUQm9uOTBvCjVxNmpGbno1Z3lwR0o3SmNKZnZO
+            TDBlYzAzZFhxM29yMFgwQ0ZTYW1JRkUKLS0tIG0wV0VJcW9qRjFiTDZJUXh2MUlv
+            eDVjWW93UjR0UFk2RUVEZ3BUUWtPalEKNHno/AU4fyXKKX88UFVYHZ2VY2oTBkJ+
+            jXLgocCrLO/ybFYudkbPc0Mq8uB58BM+JT4qOF5LwwDM34ljiprkbw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age13tszh09s5hr9hzjdy8enq7uncz9p2z09hsvky2dn25vudr4cx37s6k5n9z
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-15T05:23:26Z"
+    mac: ENC[AES256_GCM,data:gVqVDuDMR1U4yKEHbOhVGVciuylo71Md8Eygk9XbltW3bR+wMQOBCw/HOinWgYziyPl8iCpUQ9QAt6FYZmXnWWNY/N4vN5odjVuBHlIQzojfb7KGCSSl6jOKHt4vp5/bOOoRFnmxRcVQRh8J7jSI8m4KowhLiZx/FgYnBjET60U=,iv:Rd7AC1/OaegVEtQ9p7Dx5VmRCvsmKnNkX1NC88yyLA4=,tag:Nkoq6XaqzgGuwbVpms/NxA==,type:str]
+    version: 3.13.3

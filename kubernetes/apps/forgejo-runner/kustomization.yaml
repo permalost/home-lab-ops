@@ -7,8 +7,14 @@ resources:
   - pvc.yaml
   - network-policy.yaml
   - deployment.yaml
+  - secret-ks.yaml
+  - pvc-ks.yaml
+  - deployment-ks.yaml
 
 configMapGenerator:
 - name: runner-config
   files:
   - config.yaml
+- name: runner-config-ks
+  files:
+  - config-ks.yaml

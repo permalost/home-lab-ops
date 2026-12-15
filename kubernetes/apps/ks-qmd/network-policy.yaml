@@ -1,0 +1,55 @@
+# QMD's HTTP MCP server has no authentication (ks REF-0001, ks ADR 0005), so the
+# network policy is the whole guard. Ingress: only the namespaces that hold
+# agents or the Mac-facing path (hermes-agents, hermes-hearth, paperclip) and
+# nothing else. Egress: DNS + in-cluster Forgejo for the git-sync sidecars, and
+# HuggingFace on 443 for the one-time model download (the Mac-side search does
+# the rest; the index never leaves the cluster).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ks-qmd
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: ks-qmd
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hermes-agents
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hermes-hearth
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+      toPorts:
+        - ports:
+            - {port: "8181", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+    # git-sync sidecars: in-cluster Forgejo only.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+      toPorts:
+        - ports:
+            - {port: "3000", protocol: TCP}
+    # Model download from HuggingFace (one-time, ~2 GB into the PVC), and npm for
+    # the pinned npx package. Public internet, web ports only; RFC1918 and
+    # carrier-grade NAT excluded, so nothing on the cluster or LAN is reachable
+    # this way (the private destinations above are explicit rules).
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+      toPorts:
+        - ports:
+            - {port: "80", protocol: TCP}
+            - {port: "443", protocol: TCP}

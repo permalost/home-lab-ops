@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ks-qmd
+resources:
+  - namespace.yaml
+  - pvc.yaml
+  - secret.yaml
+  - externalsecret.yaml
+  - network-policy.yaml
+  - service.yaml
+  - deployment.yaml
+  - cronjob.yaml
+
+labels:
+  - includeSelectors: true
+    pairs:
+      app: ks-qmd
+      app.kubernetes.io/name: ks-qmd
+
+images:
+  # node:22-bookworm — the runner's job image, already on every node. amd64 index
+  # digest; re-check on bump. QMD itself is version-pinned in the command
+  # (@tobilu/qmd@2.9.0), so bumping the base image does not change QMD behavior.
+  - name: node
+    newTag: "22-bookworm"
+    digest: sha256:d3f9b422a9bdb6b3fd243ea1965f668f136163d2df6c37ae2821302825c94e41
+  # git-sync v4.8.0 (multi-arch index digest; amd64 manifest), same as hermes-agents.
+  - name: git-sync
+    newName: registry.k8s.io/git-sync/git-sync
+    digest: sha256:088e7365787d859427135eff39fd60e1c6480d194443f4678d41a96c7255465f
