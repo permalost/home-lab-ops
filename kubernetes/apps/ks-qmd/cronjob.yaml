@@ -12,6 +12,11 @@ spec:
   concurrencyPolicy: Forbid
   jobTemplate:
     spec:
+      # A run that cannot schedule (or cannot attach the data volume) must fail
+      # on its own instead of sitting in ContainerCreating and blocking Forbid
+      # until someone deletes the job. 1h covers the slow first embed of a
+      # fresh checkout; normal update+embed runs finish well inside it.
+      activeDeadlineSeconds: 3600
       backoffLimit: 2
       template:
         metadata:
@@ -19,6 +24,20 @@ spec:
             app: ks-qmd
             app.kubernetes.io/name: ks-qmd
         spec:
+          # The data PVC is RWO: the job pod must land on the same node as the
+          # qmd Deployment pod or the block volume cannot attach there and the
+          # pod sits in ContainerCreating. Pod affinity (not a pinned
+          # nodeSelector) so the pair can move together. Selector matches the
+          # labels the Deployment pod template actually sets; the job's own
+          # namespace is implied.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app: ks-qmd
+                      app.kubernetes.io/name: ks-qmd
+                  topologyKey: kubernetes.io/hostname
           automountServiceAccountToken: false
           restartPolicy: OnFailure
           securityContext:

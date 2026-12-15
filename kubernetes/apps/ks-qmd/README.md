@@ -17,6 +17,10 @@ index instead of repeating research.
   nothing else). `home-lab-ops` itself is indexed from its GitHub mirror
   through a later change — it is not on Forgejo.
 - **ks-qmd-refresh CronJob** — `qmd update && qmd embed` every 30 minutes.
+  Its pods require pod affinity to the qmd pod (the data PVC is RWO, so a
+  cross-node run cannot attach it), and a run is killed after 1h
+  (`activeDeadlineSeconds`) so a stuck job cannot block
+  `concurrencyPolicy: Forbid`.
 - **CiliumNetworkPolicy** — the entire auth layer: QMD's HTTP server has **no
   authentication** (ks REF-0001), so it is ClusterIP-only and admitted to
   hermes-agents, hermes-hearth and paperclip namespaces. No HTTPRoute, ever.
