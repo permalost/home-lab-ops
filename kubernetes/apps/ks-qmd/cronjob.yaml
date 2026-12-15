@@ -24,12 +24,15 @@ spec:
             app: ks-qmd
             app.kubernetes.io/name: ks-qmd
         spec:
-          # The data PVC is RWO: the job pod must land on the same node as the
-          # qmd Deployment pod or the block volume cannot attach there and the
-          # pod sits in ContainerCreating. Pod affinity (not a pinned
-          # nodeSelector) so the pair can move together. Selector matches the
-          # labels the Deployment pod template actually sets; the job's own
-          # namespace is implied.
+          # Both PVCs (ks-qmd-data on rook-ceph-block) are ReadWriteOnce: an
+          # RBD volume can only attach to one node, so this pod must land on
+          # the same node as the ks-qmd Deployment pod or it hangs in
+          # ContainerCreating forever (FailedAttachVolume). Pod affinity, not a
+          # pinned nodeSelector, so the pair can move together. Required, not
+          # preferred: preferred would still schedule the pod onto another
+          # node and wedge the 30-minute refresh. Selector matches the labels
+          # the Deployment pod template actually sets; the job's own namespace
+          # is implied.
           affinity:
             podAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
@@ -46,19 +49,6 @@ spec:
             runAsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
-          affinity:
-            # The index PVC (ks-qmd-data) is ReadWriteOnce on rook-ceph-block:
-            # an RBD volume can only attach to one node, so this pod must land
-            # on the same node as the ks-qmd Deployment pod or it hangs in
-            # ContainerCreating forever (FailedAttachVolume). Required, not
-            # preferred, affinity: preferred would still schedule the pod onto
-            # another node and wedge the 30-minute refresh.
-            podAffinity:
-              requiredDuringSchedulingIgnoredDuringExecution:
-                - topologyKey: kubernetes.io/hostname
-                  labelSelector:
-                    matchLabels:
-                      app.kubernetes.io/name: ks-qmd
           containers:
             - name: refresh
               image: node:22-bookworm
