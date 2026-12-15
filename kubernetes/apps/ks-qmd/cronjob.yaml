@@ -38,6 +38,10 @@ spec:
                   # git-sync init containers only run at pod start; between pod
                   # restarts this job pulls the checkouts itself so the index
                   # tracks new commits. Skips dirs that are not checkouts yet.
+                  # safe.directory: the checkouts are owned by git-sync's uid;
+                  # without the exemption git refuses them ("dubious ownership").
+                  git config --global --add safe.directory /srv/repos
+                  git config --global --add safe.directory '/srv/repos/*'
                   for dir in /srv/repos/*/; do
                     [ -d "$dir/.git" ] && git -C "$dir" pull --ff-only --quiet || true
                   done
