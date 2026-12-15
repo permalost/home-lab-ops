@@ -38,6 +38,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/ks/knowledge.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -74,6 +75,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/agent-playbook.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -110,6 +112,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/hermes-agents.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -146,6 +149,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/spark-ops.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -182,6 +186,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/chronicler.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -218,6 +223,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/stm.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -254,6 +260,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/rover.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -290,6 +297,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/hermes-market.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -326,6 +334,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/echo-voice-thing.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
@@ -362,6 +371,7 @@ spec:
             - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/unifi.git
             - --branch=main
             - --depth=1
+            - --one-time
             # git-sync runs as uid 1000 but the repos PVC is fsGroup 1000 with a
             # different owning uid on first write; without this git refuses the
             # root dir ("dubious ownership") — same fix as hermes-agents #305.
