@@ -1,0 +1,91 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ks-qmd-refresh
+  labels:
+    app: ks-qmd
+    app.kubernetes.io/name: ks-qmd
+spec:
+  # Every 30 minutes; git-sync init containers keep the checkouts fresh on pod
+  # restart, this keeps the index fresh in between.
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: ks-qmd
+            app.kubernetes.io/name: ks-qmd
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: refresh
+              image: node:22-bookworm
+              command: ["sh", "-ec"]
+              args:
+                - |
+                  mkdir -p /data/cache /data/config
+                  export XDG_CACHE_HOME=/data/cache XDG_CONFIG_HOME=/data/config
+                  # git-sync init containers only run at pod start; between pod
+                  # restarts this job pulls the checkouts itself so the index
+                  # tracks new commits. Skips dirs that are not checkouts yet.
+                  for dir in /srv/repos/*/; do
+                    [ -d "$dir/.git" ] && git -C "$dir" pull --ff-only --quiet || true
+                  done
+                  # First boot: the pod registered the collections; this is a
+                  # no-op then. Idempotent either way.
+                  sh /scripts/seed-collections.sh
+                  npx -y @tobilu/qmd@2.9.0 update
+                  npx -y @tobilu/qmd@2.9.0 embed
+              env:
+                - name: REPOS_DIR
+                  value: /srv/repos
+                - name: XDG_CACHE_HOME
+                  value: /data/cache
+                - name: XDG_CONFIG_HOME
+                  value: /data/config
+                - name: QMD
+                  value: npx -y @tobilu/qmd@2.9.0
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  memory: 2Gi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: repos
+                  mountPath: /srv/repos
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: ks-qmd-data
+            - name: repos
+              emptyDir: {}
+            - name: scripts
+              configMap:
+                name: ks-qmd-scripts
+                defaultMode: 0555
+            - name: tmp
+              emptyDir: {}

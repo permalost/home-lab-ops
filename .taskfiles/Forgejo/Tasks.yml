@@ -25,6 +25,10 @@ tasks:
     desc: Write the wdo org runner registration token into the runner's sops secret
     cmds:
       - bash scripts/forgejo.sh runner-token
+  runner-token-ks:
+    desc: Create org ks (if missing) and write its runner registration token into the ks runner's sops secret
+    cmds:
+      - bash scripts/forgejo.sh runner-token-ks
   migrate:
     desc: "Import ~/code/<PROJECT> into wdo/<PROJECT> (deny-list + gitleaks). Optional: TIER=auto|human, DRY_RUN=1"
     requires:

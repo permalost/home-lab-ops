@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ks-qmd-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: rook-ceph-block
+  resources:
+    requests:
+      # QMD index (SQLite) + embedding/rerank models (~2 GB total). Rebuildable at
+      # any time (ADR 0005) — nothing canonical lives here.
+      storage: 10Gi

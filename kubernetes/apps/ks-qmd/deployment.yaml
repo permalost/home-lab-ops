@@ -1,0 +1,429 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ks-qmd
+  labels:
+    app: ks-qmd
+    app.kubernetes.io/name: ks-qmd
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ks-qmd
+      app.kubernetes.io/name: ks-qmd
+  template:
+    metadata:
+      labels:
+        app: ks-qmd
+        app.kubernetes.io/name: ks-qmd
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # One git-sync sidecar per allowlisted repo (registry.yaml in ks/knowledge is the
+        # source of truth for this list). Each clones into its own dir of the shared
+        # repos volume; the CronJob runs `qmd update` over all of them. Read-only
+        # credential ks-ops-indexer (write nowhere); --depth 1 keeps the volume small.
+        - name: git-sync-knowledge
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/ks/knowledge.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=knowledge
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-agent-playbook
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/agent-playbook.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=agent-playbook
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-hermes-agents
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/hermes-agents.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=hermes-agents
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-spark-ops
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/spark-ops.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=spark-ops
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-chronicler
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/chronicler.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=chronicler
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-stm
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/stm.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=stm
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-rover
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/rover.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=rover
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-hermes-market
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/hermes-market.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=hermes-market
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-echo-voice-thing
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/echo-voice-thing.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=echo-voice-thing
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+        - name: git-sync-unifi
+          image: git-sync
+          args:
+            - --repo=http://forgejo-http.forgejo.svc.cluster.local:3000/wdo/unifi.git
+            - --branch=main
+            - --depth=1
+            - --root=/srv/repos
+            - --dest=unifi
+            - --username=ks-ops-indexer
+            - --password-file=/etc/git-token/token
+          env:
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/repos
+            - name: git-tmp
+              mountPath: /tmp
+            - name: git-token
+              mountPath: /etc/git-token
+              readOnly: true
+      containers:
+        - name: qmd
+          # The runner's job image (node:22-bookworm); already pulled on every node, so
+          # the index pod adds no new image. QMD runs from it via npx with the version
+          # pinned. Models (~2 GB) download into the models volume on first embed.
+          image: node:22-bookworm
+          command: ["sh", "-ec"]
+          args:
+            - |
+              mkdir -p /data/cache /data/config
+              export XDG_CACHE_HOME=/data/cache XDG_CONFIG_HOME=/data/config
+              # First boot: register one collection per git-sync checkout so the
+              # CronJob's `qmd update` has something to update. Idempotent.
+              sh /scripts/seed-collections.sh
+              exec npx -y @tobilu/qmd@2.9.0 mcp --http --host 0.0.0.0 --port 8181
+          env:
+            - name: REPOS_DIR
+              value: /srv/repos
+            - name: XDG_CACHE_HOME
+              value: /data/cache
+            - name: XDG_CONFIG_HOME
+              value: /data/config
+            - name: QMD
+              value: npx -y @tobilu/qmd@2.9.0
+          ports:
+            - containerPort: 8181
+              name: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            # CPU-only on orion (no GPU): query expansion + rerank are the heavy path.
+            # Measured in Phase 2; fall back to `qmd search` if too slow (ADR 0005).
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: repos
+              mountPath: /srv/repos
+              readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ks-qmd-data
+        - name: repos
+          emptyDir:
+            sizeLimit: 5Gi
+        - name: git-tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: git-token
+          secret:
+            secretName: ks-qmd-git-token
+            defaultMode: 0444
+            items:
+              - key: token
+                path: token
+        - name: scripts
+          configMap:
+            name: ks-qmd-scripts
+            defaultMode: 0555
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

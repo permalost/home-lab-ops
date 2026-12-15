@@ -9,6 +9,7 @@
 #   forgejo.sh protect REPO=<name> TIER=auto|gated|human [CHECKS=<ctx,ctx>]
 #   forgejo.sh merge-style [REPO=<name>]  # squash merges + rebase updates, all repos if no REPO
 #   forgejo.sh runner-token         # org runner registration token -> sops secret
+#   forgejo.sh runner-token-ks      # create org ks + its runner registration token -> ks sops secret
 #   forgejo.sh token-copy BOT=<agent-...>  # copy a bot token to the clipboard (never printed)
 #   forgejo.sh migrate PROJECT=<dir under ~/code> [TIER=auto|human] [DRY_RUN=1]
 
@@ -112,6 +113,20 @@ runner_token() {
   echo "wrote $out (sops-encrypted)"
 }
 
+# The ks organization (ks/knowledge) has its own runner. Create the org if the
+# bootstrap above has not run for it, then mint its registration token.
+runner_token_ks() {
+  local out="$REPO_ROOT/kubernetes/apps/forgejo-runner/runner-ks.sops.yaml" tmp tok
+  exists "/orgs/ks" || admin POST /orgs '{"username":"ks","visibility":"private"}' >/dev/null
+  echo "org ks ok"
+  tok="$(admin GET "/orgs/ks/actions/runners/registration-token" | jq -r .token)"
+  tmp="$(mktemp)"
+  printf 'apiVersion: v1\nkind: Secret\nmetadata:\n  name: runner-registration-ks\ntype: Opaque\nstringData:\n  token: %s\n' "$tok" > "$tmp"
+  sops --encrypt --filename-override "$out" --input-type yaml --output-type yaml "$tmp" > "$out"
+  rm -f "$tmp"
+  echo "wrote $out (sops-encrypted)"
+}
+
 # Squash only, so each merge commit is the PR title (conventional commits).
 # "Update branch" rebases instead of adding a merge commit.
 merge_style() {
@@ -209,6 +224,7 @@ case "$cmd" in
   bootstrap) bootstrap ;;
   tokens)    tokens ;;
   runner-token) runner_token ;;
+  runner-token-ks) runner_token_ks ;;
   token-copy) token_copy "${BOT:?BOT required}" ;;
   migrate)   migrate "${PROJECT:?PROJECT required}" "${TIER:-auto}" ;;
   merge-style) merge_style_all "$REPO" ;;
