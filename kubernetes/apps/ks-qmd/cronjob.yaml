@@ -46,6 +46,19 @@ spec:
             runAsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
+          affinity:
+            # The index PVC (ks-qmd-data) is ReadWriteOnce on rook-ceph-block:
+            # an RBD volume can only attach to one node, so this pod must land
+            # on the same node as the ks-qmd Deployment pod or it hangs in
+            # ContainerCreating forever (FailedAttachVolume). Required, not
+            # preferred, affinity: preferred would still schedule the pod onto
+            # another node and wedge the 30-minute refresh.
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: ks-qmd
           containers:
             - name: refresh
               image: node:22-bookworm
