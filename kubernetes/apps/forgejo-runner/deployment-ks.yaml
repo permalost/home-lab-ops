@@ -86,6 +86,11 @@ spec:
         - name: config
           configMap:
             name: runner-config-ks
+            # The generator keys the entry by the source filename (config-ks.yaml);
+            # the runner reads /config/config.yaml exactly.
+            items:
+              - key: config-ks.yaml
+                path: config.yaml
         - name: docker-sock
           emptyDir: {}
         - name: docker-data
