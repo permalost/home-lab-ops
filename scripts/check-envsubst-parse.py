@@ -18,6 +18,11 @@ import sys
 # ${...} whose first char is not nameable — the exact drone/envsubst error.
 BAD = re.compile(r"\$\{([^}]*)\}")
 
+# GitHub Actions ${{ expr }} — parsed by Actions, never by envsubst. `${`
+# followed by `{` is also literal text to drone/envsubst (scanLbrack requires
+# exactly one `{`), so both the nested and single-brace forms are skipped.
+ACTIONS = re.compile(r"\$\{\{")
+
 
 def scan(path: str) -> int:
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -28,6 +33,7 @@ def scan(path: str) -> int:
         stripped = line.strip()
         if stripped.startswith("#"):
             continue
+        line = ACTIONS.sub("", line)
         for m in BAD.finditer(line):
             inner = m.group(1)
             if not inner or not (inner[0].isalnum() or inner[0] in "_#"):
