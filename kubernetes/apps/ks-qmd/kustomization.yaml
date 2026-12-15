@@ -11,6 +11,13 @@ resources:
   - deployment.yaml
   - cronjob.yaml
 
+configMapGenerator:
+  - name: ks-qmd-scripts
+    files:
+      - seed-collections.sh
+    options:
+      disableNameSuffixHash: false
+
 labels:
   - includeSelectors: true
     pairs:

@@ -363,7 +363,19 @@ spec:
             - |
               mkdir -p /data/cache /data/config
               export XDG_CACHE_HOME=/data/cache XDG_CONFIG_HOME=/data/config
+              # First boot: register one collection per git-sync checkout so the
+              # CronJob's `qmd update` has something to update. Idempotent.
+              sh /scripts/seed-collections.sh
               exec npx -y @tobilu/qmd@2.9.0 mcp --http --host 0.0.0.0 --port 8181
+          env:
+            - name: REPOS_DIR
+              value: /srv/repos
+            - name: XDG_CACHE_HOME
+              value: /data/cache
+            - name: XDG_CONFIG_HOME
+              value: /data/config
+            - name: QMD
+              value: npx -y @tobilu/qmd@2.9.0
           ports:
             - containerPort: 8181
               name: http
@@ -386,6 +398,9 @@ spec:
             - name: repos
               mountPath: /srv/repos
               readOnly: true
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -405,6 +420,10 @@ spec:
             items:
               - key: token
                 path: token
+        - name: scripts
+          configMap:
+            name: ks-qmd-scripts
+            defaultMode: 0555
         - name: tmp
           emptyDir:
             sizeLimit: 256Mi
