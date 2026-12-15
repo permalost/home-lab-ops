@@ -37,6 +37,16 @@ repos:
           )$
   - repo: local
     hooks:
+      # LES-0007: drone/envsubst (kustomize-controller postBuild) errors on any
+      # ${...} whose first char is not letter/digit/_/# — including inside
+      # ConfigMap/Secret data. Render-level check lives in scripts/flux-build.sh;
+      # this stops the commit itself.
+      - id: check-envsubst-parse
+        name: envsubst-parseable dollar-brace in manifests
+        language: python
+        entry: python3 scripts/check-envsubst-parse.py
+        types: [yaml]
+        exclude: .*\.sops\.ya?ml$
       - id: taskfile-lint
         name: Taskfile lint
         language: system

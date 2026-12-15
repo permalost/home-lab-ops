@@ -102,6 +102,40 @@ content = content.replace(ESC, "$")
 sys.stdout.write(content)
 '
 
+# ── Envsubst parse-safety (LES-0007) ─────────────────────────────────────────
+# kustomize-controller runs drone/envsubst over every resource under a
+# Kustomization with postBuild.substitute/substituteFrom — including ConfigMap
+# and Secret data. A ${...} whose first inner char is not letter/digit/_/#
+# (drone/envsubst parse.go:102, acceptIdent) fails the whole build with
+# "unable to parse variable name". GNU gettext envsubst silently drops those
+# instead, so this is not caught locally by envsubst — it has to be checked.
+# Bare $ followed by a non-name char is literal text to drone/envsubst (only
+# ${ starts a parse), so it is allowed here.
+check_envsubst_parse() {
+  printf '%s\n' "$1" | python3 -c '
+import sys, re
+
+text = sys.stdin.read()
+errors = []
+# Scan ${...} tokens the way drone/envsubst does: ${ starts a parse; the first
+# char inside must be nameable (letter/digit/_/#) or the build fails.
+for m in re.finditer(r"\$\{", text):
+    i = m.end()
+    # find the matching close brace
+    j = text.find("}", i)
+    if j < 0:
+        errors.append("unterminated ${ at offset %d" % m.start())
+        continue
+    inner = text[i:j]
+    if not inner or not (inner[0].isalnum() or inner[0] in "_#"):
+        errors.append("unparseable ${...} (first char %r): %s" % (inner[:1], text[m.start():j+1][:60]))
+if errors:
+    for e in errors:
+        print(e)
+    sys.exit(1)
+'
+}
+
 # Homepage tags: every HTTPRoute says gethomepage.dev/enabled "true" or "false",
 # and every gethomepage.dev/group (routes, plus Helm values rendered into
 # ConfigMaps) is a group in homepage's layout.
@@ -284,6 +318,10 @@ for ks_file in $(find "$CLUSTER_DIR" -maxdepth 3 -name '*.yaml' \
       if [[ -n "$UNRESOLVED" ]]; then
         echo "  ✗ $name — unresolved variable(s):"
         echo "$UNRESOLVED" | sed 's/^/      /'
+        FAILED=$((FAILED + 1))
+      elif ! ENVSUBST_ERRORS="$(check_envsubst_parse "$RENDERED")"; then
+        echo "  ✗ $name — envsubst-unparseable \${...} (would fail kustomize-controller postBuild, LES-0007):"
+        echo "$ENVSUBST_ERRORS" | sed 's/^/      /'
         FAILED=$((FAILED + 1))
       elif HOMEPAGE_ERRORS="$(check_homepage "$RENDERED")" \
         && CNPG_ERRORS="$(check_cnpg_backups "$RENDERED")"; then
