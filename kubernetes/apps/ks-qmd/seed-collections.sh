@@ -11,9 +11,16 @@
 # XDG_CONFIG_HOME, QMD. Shell default-value expansions in manifest text trip
 # the offline render check (it reads them as Flux substitution), so the pod
 # spec is the single source of every default. Fail loudly if any is missing.
+#
+# This script ships inside a ConfigMap under a Kustomization with
+# postBuild.substituteFrom, so kustomize-controller runs envsubst over its
+# text: every `$` here must be a parseable reference or a literal `$$`.
+# An indirect default-expansion is unparseable there and fails the whole
+# build, so unset detection is printenv only (an empty-but-set var is
+# caught by -z too).
 set -eu
 for var in REPOS_DIR XDG_CACHE_HOME XDG_CONFIG_HOME QMD; do
-  if [ -z "$(eval "echo \${$var+x}")" ] 2>/dev/null || [ -z "$(printenv "$var")" ]; then
+  if [ -z "$(printenv "$var")" ]; then
     echo "seed-collections: $var is not set (the pod spec must set it)" >&2
     exit 1
   fi
