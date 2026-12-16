@@ -73,6 +73,11 @@ spec:
                   npx -y @tobilu/qmd@2.9.0 update
                   npx -y @tobilu/qmd@2.9.0 embed
               env:
+                - name: HOME
+                  # Writable HOME: npm caches to $HOME/.npm (XDG_CACHE_HOME does
+                  # not apply) and `git config --global` writes $HOME/.gitconfig;
+                  # both fail on the read-only root filesystem otherwise.
+                  value: /tmp
                 - name: REPOS_DIR
                   value: /srv/repos
                 - name: XDG_CACHE_HOME
