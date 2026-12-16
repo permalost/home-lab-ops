@@ -426,6 +426,11 @@ spec:
               value: /data/config
             - name: QMD
               value: npx -y @tobilu/qmd@2.9.0
+            # npx needs a writable HOME for its cache (npm writes $HOME/.npm);
+            # root fs is read-only, and the git-sync init containers already set
+            # HOME=/tmp - the main container must too.
+            - name: HOME
+              value: /tmp
           ports:
             - containerPort: 8181
               name: http

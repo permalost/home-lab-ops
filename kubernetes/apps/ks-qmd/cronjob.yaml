@@ -81,6 +81,10 @@ spec:
                   value: /data/config
                 - name: QMD
                   value: npx -y @tobilu/qmd@2.9.0
+                # npx and git config --global need a writable HOME (npm cache,
+                # ~/.gitconfig); root fs is read-only, so point HOME at /tmp.
+                - name: HOME
+                  value: /tmp
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
