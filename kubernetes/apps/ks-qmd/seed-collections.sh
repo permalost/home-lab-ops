@@ -8,9 +8,10 @@
 # automatically.
 #
 # Env (set by the pod spec, not defaulted here): REPOS_DIR, XDG_CACHE_HOME,
-# XDG_CONFIG_HOME, QMD. Shell default-value expansions in manifest text trip
-# the offline render check (it reads them as Flux substitution), so the pod
-# spec is the single source of every default. Fail loudly if any is missing.
+# XDG_CONFIG_HOME, QMD, npm_config_cache. Shell default-value expansions in
+# manifest text trip the offline render check (it reads them as Flux
+# substitution), so the pod spec is the single source of every default. Fail
+# loudly if any is missing.
 #
 # This script ships inside a ConfigMap under a Kustomization with
 # postBuild.substituteFrom, so kustomize-controller runs envsubst over its
@@ -19,12 +20,16 @@
 # build, so unset detection is printenv only (an empty-but-set var is
 # caught by -z too).
 set -eu
-for var in REPOS_DIR XDG_CACHE_HOME XDG_CONFIG_HOME QMD; do
+for var in REPOS_DIR XDG_CACHE_HOME XDG_CONFIG_HOME QMD npm_config_cache; do
   if [ -z "$(printenv "$var")" ]; then
     echo "seed-collections: $var is not set (the pod spec must set it)" >&2
     exit 1
   fi
 done
+# Both callers mkdir the cache parents, but this script runs $QMD (npx) too:
+# make sure the npm cache dir itself exists before the first npx, so npm never
+# falls back to $HOME/.npm on the read-only root fs.
+mkdir -p "$npm_config_cache"
 
 if [ ! -d "$REPOS_DIR" ]; then
   echo "seed-collections: no $REPOS_DIR yet; git-sync has not run" >&2
