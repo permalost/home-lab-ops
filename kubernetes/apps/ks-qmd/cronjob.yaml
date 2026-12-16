@@ -75,6 +75,13 @@ spec:
               env:
                 - name: REPOS_DIR
                   value: /srv/repos
+                  # Same writable-HOME treatment as the Deployment (#400): the image's
+                  # /home/node is on the read-only root fs, so git config --global
+                  # and the npx cache both need somewhere else to live.
+                - name: HOME
+                  value: /tmp
+                - name: npm_config_cache
+                  value: /data/cache/npm
                 - name: XDG_CACHE_HOME
                   value: /data/cache
                 - name: XDG_CONFIG_HOME
