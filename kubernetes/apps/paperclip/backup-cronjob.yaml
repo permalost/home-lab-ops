@@ -31,11 +31,17 @@ spec:
         spec:
           restartPolicy: Never
           automountServiceAccountToken: false
+          # Same uid/fsGroup as the paperclip app pod (uid 1000): the source
+          # PVC holds files the app writes 0600 (master.key, Claude
+          # settings.local.json, version-access jsons). As nobody (65534)
+          # restic couldn't read them and the job exited 1 with "at least
+          # one source file could not be read" every night — the snapshot
+          # was saved, but silently missing those files.
           securityContext:
             runAsNonRoot: true
-            runAsUser: 65534
-            runAsGroup: 65534
-            fsGroup: 65534
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
             seccompProfile:
               type: RuntimeDefault
           affinity:
