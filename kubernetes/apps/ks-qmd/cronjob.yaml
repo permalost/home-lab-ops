@@ -81,6 +81,12 @@ spec:
                   value: /data/config
                 - name: QMD
                   value: npx -y @tobilu/qmd@2.9.0
+                # npm defaults its cache to /home/node/.npm, which does not exist on
+                # this read-only root filesystem: npx then fails with ENOENT before
+                # qmd ever runs. Point HOME at the writable tmp emptyDir, same as
+                # the git-sync init containers above.
+                - name: HOME
+                  value: /tmp
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
