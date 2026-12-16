@@ -21,7 +21,7 @@ components:
 images:
   - name: my-app
     newName: koenkk/zigbee2mqtt
-    newTag: "2.14.3"
+    newTag: "2.14.4"
 
 patches:
   - target:
