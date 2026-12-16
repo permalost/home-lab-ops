@@ -432,12 +432,6 @@ spec:
               value: /data/cache/npm
             - name: REPOS_DIR
               value: /srv/repos
-            # node:22's npm writes to $HOME/.npm; the image's /home/node is on the
-            # read-only root fs (uid 1000 can't create it) — point the cache at tmp.
-            - name: npm_config_cache
-              value: /tmp/.npm
-            - name: HOME
-              value: /tmp
             - name: XDG_CACHE_HOME
               value: /data/cache
             - name: XDG_CONFIG_HOME
