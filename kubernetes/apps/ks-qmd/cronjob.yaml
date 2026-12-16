@@ -73,6 +73,19 @@ spec:
                   npx -y @tobilu/qmd@2.9.0 update
                   npx -y @tobilu/qmd@2.9.0 embed
               env:
+                - name: HOME
+                  # Writable HOME: `git config --global` writes $HOME/.gitconfig
+                  # and npm touches $HOME (root fs is read-only). Small on
+                  # purpose: nothing npm writes may land here — see
+                  # npm_config_cache below.
+                  value: /tmp
+                - name: npm_config_cache
+                  # npm resolves its cache to $HOME/.npm regardless of
+                  # XDG_CACHE_HOME; ~735 MB unpacked (node-llama-cpp prebuilt
+                  # binaries) would fill the tmp volume on every run, so the
+                  # cache lives on the shared 10Gi data PVC. /data/cache is
+                  # created by the command above before any npx runs.
+                  value: /data/cache/npm
                 - name: REPOS_DIR
                   value: /srv/repos
                 - name: XDG_CACHE_HOME

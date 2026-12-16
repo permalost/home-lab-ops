@@ -418,6 +418,18 @@ spec:
               sh /scripts/seed-collections.sh
               exec npx -y @tobilu/qmd@2.9.0 mcp --http --host 0.0.0.0 --port 8181
           env:
+            - name: HOME
+              # Writable HOME for npm and anything else that touches $HOME
+              # (root fs is read-only). Small on purpose: nothing npm writes
+              # may land here — see npm_config_cache below.
+              value: /tmp
+            - name: npm_config_cache
+              # npm resolves its cache to $HOME/.npm regardless of
+              # XDG_CACHE_HOME; ~735 MB unpacked (node-llama-cpp prebuilt
+              # binaries) would blow the 256Mi tmp emptyDir, so the cache
+              # lives on the 10Gi data PVC. /data/cache is created by the
+              # command above before any npx runs.
+              value: /data/cache/npm
             - name: REPOS_DIR
               value: /srv/repos
             # node:22's npm writes to $HOME/.npm; the image's /home/node is on the
