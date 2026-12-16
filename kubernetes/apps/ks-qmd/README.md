@@ -10,6 +10,13 @@ index instead of repeating research.
 - **qmd** — `node:22-bookworm` running `npx @tobilu/qmd@2.9.0 mcp --http` on
   port 8181. CPU-only (orion has no GPU); if query latency is too high, fall
   back to BM25 (`qmd search`) per ADR 0005.
+- **npm cache on the data PVC** — both the qmd and refresh containers set
+  `HOME=/tmp` (writable, for `git config --global`) and
+  `npm_config_cache=/data/cache/npm`. npm resolves its cache to `$HOME/.npm`
+  regardless of `XDG_CACHE_HOME`, and the cache is ~735 MB unpacked
+  (node-llama-cpp prebuilt binaries), so it must not sit in the Deployment's
+  256Mi tmp emptyDir; on the PVC it survives restarts and is shared with the
+  CronJob. Both container commands `mkdir -p /data/cache` before any `npx`.
 - **git-sync init containers** — one per allowlisted Forgejo repo, cloning
   `--depth 1` into `/srv/repos/<name>` with the read-only `ks-ops-indexer`
   credential. The repo list mirrors `registry.yaml` in ks/knowledge; adding a
