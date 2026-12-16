@@ -11,6 +11,12 @@
 # `$ts` not `${ts}` in the script below deliberately — flux-build.sh's
 # unresolved-postBuild-substitute detector greps for `${...}` and doesn't
 # distinguish a Flux variable from a shell one inside an embedded script.
+#
+# The find is guarded twice: /data/lost+found (root:nobody, mode 2770) is
+# unreadable to uid 100, and find exits 1 on the first unreadable dir —
+# under set -eu that killed the whole loop 24h in (18 restarts on orion).
+# -not -path skips the dir; `|| true` catches any other transient EACCES
+# so one bad path can't take rotation down again.
 - op: add
   path: /spec/template/spec/containers/-
   value:
@@ -32,7 +38,7 @@
             gzip "/data/flows-$ts.json"
             : > /data/flows.json
           fi
-          find /data -name 'flows-*.json.gz' -mtime +30 -delete
+          find /data -name 'flows-*.json.gz' -not -path '*/lost+found/*' -mtime +30 -delete 2>/dev/null || true
         done
     resources:
       limits:
