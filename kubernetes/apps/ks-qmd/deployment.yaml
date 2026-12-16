@@ -426,6 +426,8 @@ spec:
               value: /data/config
             - name: QMD
               value: npx -y @tobilu/qmd@2.9.0
+            - name: NPM_CONFIG_CACHE
+              value: /data/npm-cache
           ports:
             - containerPort: 8181
               name: http
