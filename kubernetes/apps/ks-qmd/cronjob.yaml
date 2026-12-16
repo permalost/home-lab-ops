@@ -73,6 +73,9 @@ spec:
                   npx -y @tobilu/qmd@2.9.0 update
                   npx -y @tobilu/qmd@2.9.0 embed
               env:
+                # npm cache: HOME/.npm unwritable on the ro rootfs; use /tmp
+                - name: HOME
+                  value: /tmp
                 - name: REPOS_DIR
                   value: /srv/repos
                 - name: XDG_CACHE_HOME

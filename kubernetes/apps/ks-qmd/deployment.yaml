@@ -418,6 +418,9 @@ spec:
               sh /scripts/seed-collections.sh
               exec npx -y @tobilu/qmd@2.9.0 mcp --http --host 0.0.0.0 --port 8181
           env:
+            # npm cache: HOME/.npm unwritable on the ro rootfs; use /tmp
+            - name: HOME
+              value: /tmp
             - name: REPOS_DIR
               value: /srv/repos
             - name: XDG_CACHE_HOME
