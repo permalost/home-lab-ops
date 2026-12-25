@@ -18,6 +18,8 @@
       items:
         - key: secrets.yaml
           path: secrets.yaml
+        - key: hermes_voice_entry.json
+          path: hermes_voice_entry.json
 - op: add
   path: /spec/template/spec/initContainers
   value:
@@ -150,22 +152,64 @@
         #        not yet exist (fresh boot; HA's onboarding then adds the
         #        rest) — an existing file is never touched, live-managed
         #        entries stay live.
+        #   20 - seed the hermes_voice config entry (conversation agent ->
+        #        hearth) on every boot where it's missing, not just fresh
+        #        ones. The entry carries a 64-char hearth api_key, so it
+        #        canNOT live in the plain settings ConfigMap — the whole
+        #        entry JSON ships in the api-keys Secret
+        #        (hermes_voice_entry.json, mounted at
+        #        /secrets-src/) and a second init container (init-hermes-
+        #        voice, python:3.12-alpine — busybox can't do JSON list
+        #        surgery) merges it into .storage/core.config_entries if
+        #        no entry with domain hermes_voice exists yet. Runs AFTER
+        #        init-config, so it sees the file whether init-config
+        #        just seeded it (fresh boot) or left an existing one
+        #        alone (every other boot). HA must not be running while
+        #        the file is edited — init containers are guaranteed
+        #        done before the main container starts, so this is safe.
+        #        Removing the integration in HA's UI would be reverted
+        #        on next boot; delete the secret key instead if that's
+        #        ever wanted.
         [
           "SEED_VERSION=19; if [ ! -f /dest/configuration.yaml ] || [ \"$(cat /dest/.seed-version 2>/dev/null)\" != \"$SEED_VERSION\" ]; then cp /src/configuration.yaml /dest/configuration.yaml && chmod +w /dest/configuration.yaml && mkdir -p /dest/.storage && cp /src/http-storage.json /dest/.storage/http && chmod +w /dest/.storage/http && mkdir -p /dest/custom_components && base64 -d /src/hermes_voice.tar.gz.b64 | tar -xz -C /dest/custom_components/ && cp /src/assist-pipelines.json /dest/.storage/assist_pipeline.pipelines && chmod +w /dest/.storage/assist_pipeline.pipelines && [ -f /dest/.storage/core.config_entries ] || cp /src/core.config_entries.seed.json /dest/.storage/core.config_entries; chmod +w /dest/.storage/core.config_entries 2>/dev/null; echo \"$SEED_VERSION\" > /dest/.seed-version; fi; cp /src/automations_gitops.yaml /dest/automations_gitops.yaml && chmod +w /dest/automations_gitops.yaml; cp /secrets-src/secrets.yaml /dest/secrets.yaml && chmod +w /dest/secrets.yaml; mkdir -p /dest/esl; for f in automations.yaml scenes.yaml scripts.yaml; do [ -f \"/dest/$f\" ] || { echo '[]' > \"/dest/$f\" && chmod +w \"/dest/$f\"; }; done",
         ]
+    - name: init-hermes-voice
+      image: docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+      # Same digest as obsidian-livesync's couchdb-dump container; stdlib
+      # only, so no dependency on image contents beyond the interpreter.
+      # Writes only via os.replace onto the data volume (no tmpfs needed);
+      # runs as root for the same reason as init-config (PVC is root-owned).
+      command:
+        - python3
+        - -c
+        - |
+          import json, os, sys
+
+          dest = "/dest/.storage/core.config_entries"
+          src = "/secrets-src/hermes_voice_entry.json"
+
+          if not os.path.isfile(dest) or not os.path.isfile(src):
+              sys.exit(0)  # nothing to merge into / nothing to merge
+
+          with open(src) as f:
+              entry = json.load(f)
+          with open(dest) as f:
+              store = json.load(f)
+
+          if any(e.get("domain") == "hermes_voice" for e in store["data"]["entries"]):
+              sys.exit(0)  # live entry (or a previous merge) already present
+
+          store["data"]["entries"].append(entry)
+          tmp = dest + ".tmp"
+          with open(tmp, "w") as f:
+              json.dump(store, f, indent=2)
+          os.replace(tmp, dest)  # atomic; HA must never see a torn file
+          print("seeded hermes_voice entry", entry["entry_id"])
       volumeMounts:
-        - name: config-src
-          mountPath: /src
         - name: secrets-src
           mountPath: /secrets-src
         - name: data
           mountPath: /dest
-      # busybox ships no USER (defaults to root): the pod-level runAsNonRoot
-      # from webapp/base would reject this init container outright. It stays
-      # root — /config on the PVC is root-owned — but gets everything else
-      # from the secure-by-default set: no caps, no privilege escalation,
-      # and it writes only to /dest (mounted), so the root fs stays
-      # read-only.
       securityContext:
         allowPrivilegeEscalation: false
         capabilities:
