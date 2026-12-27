@@ -173,6 +173,44 @@
         [
           "SEED_VERSION=19; if [ ! -f /dest/configuration.yaml ] || [ \"$(cat /dest/.seed-version 2>/dev/null)\" != \"$SEED_VERSION\" ]; then cp /src/configuration.yaml /dest/configuration.yaml && chmod +w /dest/configuration.yaml && mkdir -p /dest/.storage && cp /src/http-storage.json /dest/.storage/http && chmod +w /dest/.storage/http && mkdir -p /dest/custom_components && base64 -d /src/hermes_voice.tar.gz.b64 | tar -xz -C /dest/custom_components/ && cp /src/assist-pipelines.json /dest/.storage/assist_pipeline.pipelines && chmod +w /dest/.storage/assist_pipeline.pipelines && [ -f /dest/.storage/core.config_entries ] || cp /src/core.config_entries.seed.json /dest/.storage/core.config_entries; chmod +w /dest/.storage/core.config_entries 2>/dev/null; echo \"$SEED_VERSION\" > /dest/.seed-version; fi; cp /src/automations_gitops.yaml /dest/automations_gitops.yaml && chmod +w /dest/automations_gitops.yaml; cp /secrets-src/secrets.yaml /dest/secrets.yaml && chmod +w /dest/secrets.yaml; mkdir -p /dest/esl; for f in automations.yaml scenes.yaml scripts.yaml; do [ -f \"/dest/$f\" ] || { echo '[]' > \"/dest/$f\" && chmod +w \"/dest/$f\"; }; done",
         ]
+      volumeMounts:
+        - name: config-src
+          mountPath: /src
+        - name: secrets-src
+          mountPath: /secrets-src
+        - name: data
+          mountPath: /dest
+      # busybox ships no USER (defaults to root): the pod-level runAsNonRoot
+      # from webapp/base would reject this init container outright. It stays
+      # root — /config on the PVC is root-owned — but gets everything else
+      # from the secure-by-default set: no caps, no privilege escalation,
+      # and it writes only to /dest (mounted), so the root fs stays
+      # read-only.
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        readOnlyRootFilesystem: true
+        runAsNonRoot: false
+      volumeMounts:
+        - name: config-src
+          mountPath: /src
+        - name: secrets-src
+          mountPath: /secrets-src
+        - name: data
+          mountPath: /dest
+      # busybox ships no USER (defaults to root): the pod-level runAsNonRoot
+      # from webapp/base would reject this init container outright. It stays
+      # root — /config on the PVC is root-owned — but gets everything else
+      # from the secure-by-default set: no caps, no privilege escalation,
+      # and it writes only to /dest (mounted), so the root fs stays
+      # read-only.
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        readOnlyRootFilesystem: true
+        runAsNonRoot: false
     - name: init-hermes-voice
       image: docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
       # Same digest as obsidian-livesync's couchdb-dump container; stdlib
