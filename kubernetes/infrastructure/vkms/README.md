@@ -18,7 +18,7 @@ Cilium must be running (provides the ingress class). cert-manager is optional bu
 
 ## Storage
 
-vmsingle persists metrics on a 10Gi PVC from the `rook-ceph-block` StorageClass, sized for the chart default 1-month retention: the October 2026 ingest rate measured ~11.2k rows/s at ~0.22 on-disk bytes/row, so one month of data is ~6.4 GB and the spare capacity covers series growth from new scrape targets. History therefore survives node reboots. Applying any change to `vmsingle.spec.storage` recreates the pod against the new volume and starts from empty data.
+vmsingle persists metrics on a 20Gi PVC from the `rook-ceph-block` StorageClass, sized for the chart default 1-month retention: December 2026 ingest measured ~8.4 GB/month, so the request is 2x one month; the 10Gi sized from the October 2026 estimate (~6.4 GB) ran ~80% full. History therefore survives node reboots. Growing `vmsingle.spec.storage` resizes the PVC in place: vm-operator updates the request when the StorageClass allows volume expansion, so the pod is not recreated and data stays intact. A smaller request is refused.
 
 ## Ingress / Endpoints
 
