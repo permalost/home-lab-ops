@@ -28,10 +28,19 @@ const tag = newest.tag_name.replace(/^v/, "");
 console.log("running: " + CURRENT + ", latest: " + tag + " (" + newest.published_at + ")");
 if (cmp(tag) <= cmp(CURRENT)) { console.log("up to date"); process.exit(0); }
 
-const issues = await api("/companies/" + CID + "/issues?status=todo&limit=500")
-  .then(d => (Array.isArray(d) ? d : d.items ?? []));
+let issues = null;
+try {
+  issues = await api("/companies/" + CID + "/issues?status=todo&limit=500")
+    .then(d => (Array.isArray(d) ? d : d.items ?? []));
+} catch (err) {
+  // The checker token may lack company-wide issue-read scope (HTTP 403); the
+  // create below is idempotent per release tag, so read-based dedupe is optional.
+  console.log("dedupe read unavailable, relying on create idempotency:", err.message ?? err);
+}
+if (issues) {
 const dup = issues.find(i => /upgrade/i.test(i.title || "") && new RegExp(tag.replace(/\./g, "\\.")).test(i.title));
 if (dup) { console.log("issue already open:", dup.identifier); process.exit(0); }
+}
 
 const body = [
   "Paperclip upgrade available: running " + CURRENT + ", latest release " + newest.tag_name + " (" + (newest.published_at || "").slice(0, 10) + ").",
@@ -48,5 +57,5 @@ const body = [
 ].join("\n");
 
 const created = await api("/companies/" + CID + "/issues", { method: "POST",
-  body: JSON.stringify({ projectId: PROJECT, title: "paperclip: upgrade " + CURRENT + " -> " + tag, description: body, assigneeAgentId: TRACER, priority: "medium" }) });
+  body: JSON.stringify({ projectId: PROJECT, title: "paperclip: upgrade " + CURRENT + " -> " + tag, description: body, assigneeAgentId: TRACER, priority: "medium", idempotencyKey: "upgrade-check:" + tag }) });
 console.log("created:", created.identifier ?? created.id);
