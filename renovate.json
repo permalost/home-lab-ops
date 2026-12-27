@@ -37,11 +37,19 @@
   ],
   "packageRules": [
     {
+      "description": "Automerge patch/minor/digest bumps — CI (Validate manifests) is the gate",
+      "matchUpdateTypes": ["patch", "minor", "digest"],
+      "automerge": true,
+      "automergeType": "pr",
+      "ignoreTests": false
+    },
+    {
       "description": "Group Talos + Kubernetes — must be bumped together per compatibility matrix",
       "matchManagers": ["custom.regex"],
       "matchPackageNames": ["siderolabs/talos", "kubernetes"],
       "groupName": "talos-cluster",
-      "groupSlug": "talos-cluster"
+      "groupSlug": "talos-cluster",
+      "automerge": false
     },
     {
       "description": "Cilium — separate PR; requires task talos:gen-config + apply after merge",
