@@ -1,0 +1,30 @@
+# Env for Huginn. Secrets come from va-office-assistant-eso (ExternalSecret, Bitwarden).
+- op: add
+  path: /spec/template/spec/containers/0/env
+  value:
+    - name: PUID
+      value: "1003"                      # distinct from the other Hermes pods (truenas=1001, snotra=1002)
+    - name: PGID
+      value: "1003"
+    - name: TZ
+      value: America/Chicago
+    - name: API_SERVER_ENABLED
+      value: "true"
+    - name: API_SERVER_HOST
+      value: "0.0.0.0"
+    - name: API_SERVER_KEY
+      valueFrom:
+        secretKeyRef:
+          name: va-office-assistant-eso
+          key: API_SERVER_KEY
+    - name: TELEGRAM_BOT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: va-office-assistant-eso
+          key: TELEGRAM_BOT_TOKEN
+    # Load-bearing: Jon's Telegram user id only (same id as snotra and hearth). Without it the
+    # gateway falls back to DM pairing for strangers; with it, strangers are ignored (no reply).
+    - name: TELEGRAM_ALLOWED_USERS
+      value: "8852997015"
+    - name: TELEGRAM_HOME_CHANNEL
+      value: "8852997015"

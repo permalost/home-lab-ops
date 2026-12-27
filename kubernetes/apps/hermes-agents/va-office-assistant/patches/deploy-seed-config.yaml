@@ -1,0 +1,41 @@
+# Hermes v1.1.1 rewrites config.yaml at start, so a read-only ConfigMap or subPath mount breaks it
+# (Errno 30 / Errno 16; virtual-assistant docs/research/01-glm-tool-calling.md). Instead an init
+# container copies config.yaml and SOUL.md from the ConfigMap into the PVC on every start, so git
+# stays the source of truth and Hermes still gets a writable file. Same image as the main
+# container (it has sh and cp); the image's init chowns /opt/data to PUID at boot.
+- op: add
+  path: /spec/template/spec/volumes/-
+  value:
+    name: config-seed
+    configMap:
+      name: hermes-config
+- op: add
+  path: /spec/template/spec/initContainers
+  value:
+    - name: seed-config
+      image: my-app
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c"]
+      args:
+        - cp /seed/config.yaml /seed/SOUL.md /opt/data/ && chmod 0644 /opt/data/config.yaml /opt/data/SOUL.md
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+          # root copying into a PVC owned by the Hermes user (after its first boot) needs to
+          # bypass file permission checks.
+          add: ["DAC_OVERRIDE", "FOWNER"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 64Mi
+      volumeMounts:
+        - name: data
+          mountPath: /opt/data
+        - name: config-seed
+          mountPath: /seed
+          readOnly: true
