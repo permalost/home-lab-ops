@@ -171,16 +171,21 @@ vmalert:
 vmsingle:
   spec:
     # Persistent storage so metrics history survives node reboots. Retention
-    # stays at the chart default retentionPeriod: "1" (1 month). Ingest
-    # measured 2026-10-30 at ~11.2k rows/s and ~0.22 on-disk bytes/row, so one
-    # month is ~6.4 GB; 10Gi leaves headroom for series growth.
+    # stays at the chart default retentionPeriod: "1" (1 month). The 2026-10-30
+    # ingest estimate (~11.2k rows/s, ~0.22 on-disk bytes/row, ~6.4 GB/month)
+    # undershot: actual growth since the PVC was created 2026-10-31 is
+    # ~300 MB/day (~8.5 GB/month), which filled 10Gi past the 80% alert
+    # threshold on 2026-12-27. 20Gi puts steady-state usage back near 45%.
+    # rook-ceph-block sets allowVolumeExpansion: true, so this expands in
+    # place; if the operator does not expand the bound PVC automatically,
+    # patch vmsingle-vkms-victoria-metrics-k8s-stack in monitoring to 20Gi.
     storage:
       storageClassName: rook-ceph-block
       accessModes:
         - ReadWriteOnce
       resources:
         requests:
-          storage: 10Gi
+          storage: 20Gi
   ingress:
     enabled: true
     ingressClassName: cilium
