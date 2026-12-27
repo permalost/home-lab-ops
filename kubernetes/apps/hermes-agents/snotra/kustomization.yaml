@@ -25,7 +25,7 @@ images:
     newName: nousresearch/hermes-agent
     # v0.23.5, the same image the other Hermes pods run. Pinned by digest (multi-arch
     # index); re-check on every bump.
-    digest: sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a
+    digest: sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
   - name: git-sync
     newName: registry.k8s.io/git-sync/git-sync
     # v4.8.0 (multi-arch index digest)
