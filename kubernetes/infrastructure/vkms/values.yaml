@@ -173,14 +173,17 @@ vmsingle:
     # Persistent storage so metrics history survives node reboots. Retention
     # stays at the chart default retentionPeriod: "1" (1 month). Ingest
     # measured 2026-10-30 at ~11.2k rows/s and ~0.22 on-disk bytes/row, so one
-    # month is ~6.4 GB; 10Gi leaves headroom for series growth.
+    # month is ~6.4 GB; by 2026-12-27 a month of data reached ~8.4 GB and the
+    # 10Gi PVC crossed 80% (DiskRunsOutOfSpace), so sized to 2x the measured
+    # month. rook-ceph-block has allowVolumeExpansion: true, so this expands
+    # online without data loss.
     storage:
       storageClassName: rook-ceph-block
       accessModes:
         - ReadWriteOnce
       resources:
         requests:
-          storage: 10Gi
+          storage: 20Gi
   ingress:
     enabled: true
     ingressClassName: cilium
