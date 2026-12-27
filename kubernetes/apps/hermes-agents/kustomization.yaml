@@ -7,4 +7,5 @@ resources:
   - namespace.yaml
   - truenas
   - snotra
+  - va-office-assistant
   - backup

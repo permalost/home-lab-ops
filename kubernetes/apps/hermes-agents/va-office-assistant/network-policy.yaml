@@ -1,0 +1,52 @@
+# Egress allowlist for Huginn (va-office-assistant), scoped to what ticket 05 needs: DNS, the
+# shared model endpoints, and the Telegram Bot API by hostname. Nothing else: no public internet
+# rule, no cluster API, no LAN. Each later capability (Home Assistant, Paperclip, Calendar, A2A
+# peers, ...) adds its own destination here in the PR that adds its toolset.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: va-office-assistant
+  ingress:
+    # The API server, from pods in this namespace only (it also needs its bearer key). The Dots
+    # voice path and other callers get their own rule when they arrive.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: hermes-agents
+      toPorts:
+        - ports:
+            - {port: "8642", protocol: TCP}
+  egress:
+    # DNS through Cilium's DNS proxy: the L7 rule is what lets toFQDNs below learn the
+    # api.telegram.org addresses. Without it the FQDN rule matches nothing.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
+    # Model endpoints (Services without a selector, external-endpoints/{main,aux-endpoint}).
+    - toServices:
+        - k8sService:
+            serviceName: main
+            namespace: external-endpoints
+        - k8sService:
+            serviceName: aux
+            namespace: external-endpoints
+      toPorts:
+        - ports:
+            - {port: "8888", protocol: TCP}
+    # Telegram Bot API (long polling; nothing inbound). Hostname, not a CIDR: the first toFQDNs
+    # rule in this cluster (Cilium 1.20, enable-l7-proxy and the transparent DNS proxy are on).
+    - toFQDNs:
+        - matchName: api.telegram.org
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}

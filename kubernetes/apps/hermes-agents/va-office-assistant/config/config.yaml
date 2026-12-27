@@ -1,0 +1,63 @@
+# Huginn (role va-office-assistant): Hermes v1.1.1 config. Source of truth is this file in the
+# virtual-assistant repo; home-lab-ops ships a byte-identical copy (task va-office-assistant:check-deploy).
+# An init container copies it into the Hermes home on every start: v1.1.1 rewrites config.yaml at
+# start, so a read-only or subPath mount breaks it (docs/research/01-glm-tool-calling.md).
+#
+# Scope today (ticket 05): text on Telegram and the API server, nothing else. Each later ticket
+# adds its toolset here and its destination to the egress allowlist, together.
+
+# Without this, v1.1.1 treats the file as pre-v12 and skips migration.
+_config_version: 61
+
+model:
+  provider: custom
+  base_url: http://main.external-endpoints.svc.cluster.local:8888/v1
+  default: GLM-5.3-Flash-EXL3
+  context_length: 1000000
+  # No max_tokens: v1.1.1 ignores it ("output-token limits are provider-owned", spike 01).
+
+auxiliary_models:
+  title:
+    provider: custom
+    base_url: http://aux.external-endpoints.svc.cluster.local:8888/v1
+    model: GLM-5.3-Flash-EXL3
+  compression:
+    provider: custom
+    base_url: http://aux.external-endpoints.svc.cluster.local:8888/v1
+    model: GLM-5.3-Flash-EXL3
+
+agent:
+  reasoning_effort: "low"
+  # Default 0 interrupts live conversations on a restart.
+  restart_drain_timeout: 60
+
+# No terminal, file or web tools yet. Notes, todos and past-session search only.
+platform_toolsets:
+  api_server: [memory, todo, session_search]
+  telegram: [memory, todo, session_search]
+  # Cron runs get these unless a job names its own list. Never terminal (spike 01).
+  cron: [memory, todo]
+
+approvals:
+  mode: manual
+
+security:
+  # Nothing is downloaded at start: no default plugins (google, hermes-mobile-app-connector,
+  # qqbot, weixin), and egress has no route to the plugin hosts anyway. Telegram is bundled in the
+  # image and unaffected. Ticket 10 (Home Assistant) decides how the homeassistant plugin arrives.
+  allow_lazy_installs: false
+
+plugins:
+  disabled:
+    - google
+    - hermes-mobile-app-connector
+    - qqbot
+    - weixin
+
+# Strangers who message the bot get silence: no pairing code, no "not allowed" reply.
+# TELEGRAM_ALLOWED_USERS (Jon only) is the allowlist; with it set this is also Hermes's default.
+unauthorized_dm_behavior: ignore
+
+curator:
+  # Default 30 days idle archives an agent-created skill.
+  archive_after_days: 730

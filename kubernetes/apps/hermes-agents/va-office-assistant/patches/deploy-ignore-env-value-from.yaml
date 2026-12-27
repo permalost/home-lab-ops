@@ -1,0 +1,8 @@
+# va-office-assistant-eso is created by the ExternalSecret (externalsecret.yaml) and only exists at
+# runtime, so kube-linter cannot resolve it. Same ignore as snotra.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deploy
+  annotations:
+    ignore-check.kube-linter.io/env-value-from: "va-office-assistant-eso is created by an ExternalSecret (ESO)"

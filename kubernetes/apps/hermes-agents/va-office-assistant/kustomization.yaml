@@ -1,0 +1,60 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Huginn, Jon's front-door assistant. Every machine-facing name is the role id
+# va-office-assistant; "Huginn" is display-only (virtual-assistant repo, roles.yaml, ADR 0002).
+resources:
+  - ../../webapp/base
+  - externalsecret.yaml
+  - network-policy.yaml
+
+components:
+  - ../../webapp/components/pvc            # Hermes home, mounted at /opt/data (retargeted below)
+
+namespace: hermes-agents
+namePrefix: va-office-assistant-
+
+labels:
+  - includeSelectors: true
+    pairs:
+      app: va-office-assistant
+      app.kubernetes.io/name: va-office-assistant
+
+images:
+  - name: my-app
+    newName: nousresearch/hermes-agent
+    # v1.1.1 (multi-arch index digest; tag v1.1.1 = stable on 2026-12-24). Newer than the other
+    # Hermes pods (v0.23.5) on purpose: built-in A2A. Tool calling against the shared GLM was
+    # verified on this digest (virtual-assistant docs/research/01-glm-tool-calling.md).
+    digest: sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+
+# config.yaml and SOUL.md are byte-identical copies of virtual-assistant huginn/ (the source of
+# truth; `task huginn:check-deploy` there compares them). Copied into the PVC by the seed init
+# container, not mounted: v1.1.1 rewrites config.yaml at start.
+configMapGenerator:
+  - name: hermes-config
+    files:
+      - config.yaml=config/config.yaml
+      - SOUL.md=config/SOUL.md
+
+patches:
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-ignore-env-value-from.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-container-port.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-args.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-config-mountpath.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-add-config-init.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-add-env.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-update-resources.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-security-context.yaml
+  - target: {kind: Deployment, name: deploy}
+    path: patches/deploy-probes.yaml
+  - target: {kind: Service, name: svc}
+    path: patches/svc-target-port.yaml
