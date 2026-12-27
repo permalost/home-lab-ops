@@ -1,5 +1,5 @@
 # Huginn (role va-office-assistant): Hermes v1.1.1 config. Source of truth is this file in the
-# virtual-assistant repo; home-lab-ops ships a byte-identical copy (task huginn:check-deploy).
+# virtual-assistant repo; home-lab-ops ships a byte-identical copy (task va-office-assistant:check-deploy).
 # An init container copies it into the Hermes home on every start: v1.1.1 rewrites config.yaml at
 # start, so a read-only or subPath mount breaks it (docs/research/01-glm-tool-calling.md).
 #

@@ -28,3 +28,8 @@
       value: "8852997015"
     - name: TELEGRAM_HOME_CHANNEL
       value: "8852997015"
+    # Off: on every connect the adapter would ask dns.google and cloudflare-dns.com (DNS over HTTPS)
+    # for Telegram IPs, then fall back to raw seed IPs. Egress allows api.telegram.org by name only,
+    # so both would be dropped after a wasted timeout. Plain DNS through kube-dns is the one path.
+    - name: HERMES_TELEGRAM_DISABLE_FALLBACK_IPS
+      value: "true"

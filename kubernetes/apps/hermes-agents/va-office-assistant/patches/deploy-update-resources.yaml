@@ -1,9 +1,9 @@
-# Inference runs on the external model server; Hermes is a light orchestrator.
+# Inference runs on the external model server; Hermes is a light orchestrator. Requests plus a
+# memory limit and no CPU limit (webapp/README.md "Secure by default": a CPU limit throttles boot).
 - op: replace
   path: /spec/template/spec/containers/0/resources
   value:
     limits:
-      cpu: "1"
       memory: 2Gi
     requests:
       cpu: 100m

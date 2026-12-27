@@ -1,0 +1,22 @@
+# The pod is only healthy when the API server is listening: v1.1.1 silently skips it (key under 16
+# characters) while the gateway keeps running (virtual-assistant spike 01). GET /health needs no key
+# and answers {"status": "ok"} only when the API server is up. Kubelet probes come from the node,
+# which Cilium allows regardless of the ingress rule.
+- op: add
+  path: /spec/template/spec/containers/0/readinessProbe
+  value:
+    httpGet:
+      path: /health
+      port: 8642
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    failureThreshold: 3
+- op: add
+  path: /spec/template/spec/containers/0/livenessProbe
+  value:
+    httpGet:
+      path: /health
+      port: 8642
+    initialDelaySeconds: 120
+    periodSeconds: 30
+    failureThreshold: 5

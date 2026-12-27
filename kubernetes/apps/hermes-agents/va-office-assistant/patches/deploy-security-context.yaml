@@ -1,11 +1,10 @@
-# The hermes-agent image declares User: root and boots via s6-overlay, which writes supervision
-# state under /run and remaps the hermes user to PUID/PGID, so root and a writable filesystem are
-# kept (same as the other Hermes pods). No privilege escalation, no service account token (base
-# default). The fences: Jon-only Telegram allowlist, the API key, no terminal/file/web toolsets,
-# and the network policy.
+# s6-overlay image: it boots as root, remaps the hermes user to PUID/PGID and drops privileges itself,
+# so the whole container securityContext is replaced, keeping the runtime's default capabilities and
+# omitting allowPrivilegeEscalation (webapp/README.md, the s6-overlay shape). No service account token
+# (base default). The fences: Jon-only Telegram allowlist, the API key, no terminal/file/web
+# toolsets, and the network policy.
 - op: replace
   path: /spec/template/spec/containers/0/securityContext
   value:
-    allowPrivilegeEscalation: false
     runAsNonRoot: false
     readOnlyRootFilesystem: false
