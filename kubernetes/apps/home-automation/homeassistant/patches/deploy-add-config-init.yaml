@@ -26,6 +26,19 @@
     - name: init-config
       image: busybox:1.36
       command: ["sh", "-c"]
+      # Explicit root, same reason as init-hermes-voice below: the pod-level
+      # runAsNonRoot: true (secure-by-default) applies to init containers too,
+      # and busybox:1.36 declares no USER - without this override the kubelet
+      # refuses to create the container ("container has runAsNonRoot and image
+      # will run as root") and the rollout sits in ProgressDeadlineExceeded.
+      # Writes only under /dest (the data PVC) and reads /src (ConfigMap), so
+      # the hardened container context is safe to apply here as well.
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+        readOnlyRootFilesystem: true
+        runAsNonRoot: false
       args:
         # SEED_VERSION history:
         #   1 - initial configuration.yaml (default_config, http.trusted_proxies,
